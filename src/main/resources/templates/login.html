@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SpeedEmulatorAdmin 登录</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="login-page">
+<main class="login-card">
+    <div class="login-title">后台管理端</div>
+    <div class="login-desc">登录后管理前台账号、银行授权和登录日志</div>
+
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+
+    <form method="post" action="/login">
+        <div class="form-field">
+            <label for="username">管理员账号</label>
+            <input id="username" name="username" th:value="${username}" placeholder="admin" autofocus>
+        </div>
+        <div class="form-field">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" placeholder="admin123">
+        </div>
+        <button class="primary-button full-width" type="submit">登录</button>
+    </form>
+</main>
+</body>
+</html>

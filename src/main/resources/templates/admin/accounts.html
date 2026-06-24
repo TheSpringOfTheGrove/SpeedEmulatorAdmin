@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>登录用户管理</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script defer src="/js/admin-page.js?v=2026062401"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-title">后台管理端 - 登录用户管理</div>
+    <div class="topbar-subtitle">创建前台账号、管理机器绑定、重置密码、维护授权范围</div>
+</header>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="menu-item" href="/admin/home">首页</a>
+        <a class="menu-item active" href="/admin/accounts">登录用户管理</a>
+        <a class="menu-item" href="/admin/banks">银行管理</a>
+        <a class="menu-item" href="/admin/announcement">公告配置</a>
+        <a class="menu-item" href="/admin/logs">登录日志</a>
+        <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
+    </aside>
+    <main class="content">
+        <div class="page-heading-row">
+            <h1 class="page-title">登录用户管理</h1>
+            <button class="primary-button" type="button" data-modal-open="create-account-modal">新建账号</button>
+        </div>
+
+        <div class="alert success" th:if="${message}" th:text="${message}"></div>
+        <div class="alert error" th:if="${error}" th:text="${error}"></div>
+
+        <section class="panel account-filter-panel">
+            <h2>查询筛选</h2>
+            <form class="filter-form" method="get" action="/admin/accounts">
+                <div class="form-field filter-keyword">
+                    <label>关键词</label>
+                    <input name="keyword" th:value="${keyword}" placeholder="账号、名称、手机号、邮箱">
+                </div>
+                <div class="form-field">
+                    <label>启用状态</label>
+                    <select name="enabled">
+                        <option value="ALL" th:selected="${enabledFilter == 'ALL'}">全部状态</option>
+                        <option value="ENABLED" th:selected="${enabledFilter == 'ENABLED'}">只看启用</option>
+                        <option value="DISABLED" th:selected="${enabledFilter == 'DISABLED'}">只看停用</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>机器绑定</label>
+                    <select name="binding">
+                        <option value="ALL" th:selected="${bindingFilter == 'ALL'}">全部账号</option>
+                        <option value="BOUND" th:selected="${bindingFilter == 'BOUND'}">已绑定</option>
+                        <option value="UNBOUND" th:selected="${bindingFilter == 'UNBOUND'}">未绑定</option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button class="primary-button" type="submit">查询</button>
+                    <a class="secondary-button link-button" href="/admin/accounts">重置</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title-row">
+                <div>
+                    <h2>前台账号列表</h2>
+                    <span class="muted" th:text="${'当前结果：' + #lists.size(accounts) + ' 条'}"></span>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="table-wide">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>账号信息</th>
+                        <th>授权银行</th>
+                        <th>机器绑定</th>
+                        <th>最后登录</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th class="action-cell">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${accounts}">
+                        <td th:text="${item.id}"></td>
+                        <td>
+                            <div class="strong-text" th:text="${item.account}"></div>
+                            <div th:text="${item.displayName}"></div>
+                            <div class="muted" th:text="${item.phone == null ? '' : item.phone}"></div>
+                            <div class="muted" th:text="${item.email == null ? '' : item.email}"></div>
+                        </td>
+                        <td>
+                            <span class="badge" th:if="${item.authorizedBankCodes == '*'}">全部银行</span>
+                            <div class="machine-code" th:unless="${item.authorizedBankCodes == '*'}" th:text="${item.authorizedBankCodes}"></div>
+                        </td>
+                        <td>
+                            <div th:if="${!#strings.isEmpty(item.boundMachineCode)}">
+                                <span class="badge">已绑定</span>
+                                <div class="machine-code" th:text="${item.boundMachineCode}"></div>
+                                <div class="muted" th:text="${item.boundAt == null ? '' : #temporals.format(item.boundAt, 'yyyy-MM-dd HH:mm:ss')}"></div>
+                            </div>
+                            <span class="badge off" th:if="${#strings.isEmpty(item.boundMachineCode)}">未绑定</span>
+                        </td>
+                        <td>
+                            <div th:if="${item.lastLoginAt != null}">
+                                <div th:text="${#temporals.format(item.lastLoginAt, 'yyyy-MM-dd HH:mm:ss')}"></div>
+                                <div class="muted" th:text="${item.lastLoginIp == null ? '' : 'IP：' + item.lastLoginIp}"></div>
+                                <div class="machine-code" th:text="${item.lastMachineCode == null ? '' : item.lastMachineCode}"></div>
+                            </div>
+                            <span class="muted" th:if="${item.lastLoginAt == null}">暂无登录</span>
+                        </td>
+                        <td><span class="badge" th:classappend="${!item.enabled} ? ' off'" th:text="${item.enabled ? '启用' : '停用'}"></span></td>
+                        <td th:text="${#temporals.format(item.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                        <td class="action-cell">
+                            <div class="inline-actions">
+                                <form method="post" th:action="@{/admin/accounts/{id}/toggle(id=${item.id})}">
+                                    <input type="hidden" name="keyword" th:value="${keyword}">
+                                    <input type="hidden" name="enabled" th:value="${enabledFilter}">
+                                    <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <button class="secondary-button compact-button" type="submit" th:text="${item.enabled ? '停用' : '启用'}"></button>
+                                </form>
+                                <form method="post" th:action="@{/admin/accounts/{id}/unbind(id=${item.id})}">
+                                    <input type="hidden" name="keyword" th:value="${keyword}">
+                                    <input type="hidden" name="enabled" th:value="${enabledFilter}">
+                                    <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <button class="secondary-button compact-button" type="submit" th:disabled="${#strings.isEmpty(item.boundMachineCode)}">解绑</button>
+                                </form>
+                                <form class="reset-form" method="post" th:action="@{/admin/accounts/{id}/reset-password(id=${item.id})}">
+                                    <input type="hidden" name="keyword" th:value="${keyword}">
+                                    <input type="hidden" name="enabled" th:value="${enabledFilter}">
+                                    <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <input name="newPassword" value="Aa123456!" minlength="6" required>
+                                    <button class="primary-button compact-button" type="submit">重置密码</button>
+                                </form>
+                                <button class="secondary-button compact-button" type="button"
+                                        data-modal-open="edit-account-modal"
+                                        th:attr="data-action=@{/admin/accounts/{id}/edit(id=${item.id})},
+                                                 data-account=${item.account},
+                                                 data-display-name=${item.displayName},
+                                                 data-phone=${item.phone},
+                                                 data-email=${item.email},
+                                                 data-bank-codes=${item.authorizedBankCodes}">
+                                    编辑资料
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="8">暂无符合条件的前台账号</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div class="modal-backdrop" id="create-account-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="create-account-title">
+        <div class="modal-header">
+            <h2 id="create-account-title">创建前台登录账号</h2>
+            <button class="icon-button" type="button" data-modal-close aria-label="关闭">×</button>
+        </div>
+        <form method="post" action="/admin/accounts">
+            <input type="hidden" name="keyword" th:value="${keyword}">
+            <input type="hidden" name="enabled" th:value="${enabledFilter}">
+            <input type="hidden" name="binding" th:value="${bindingFilter}">
+            <div class="modal-body form-grid">
+                <div class="form-field">
+                    <label>登录账号</label>
+                    <input name="account" placeholder="front@qq.com" required>
+                </div>
+                <div class="form-field">
+                    <label>初始密码</label>
+                    <input name="password" value="Aa123456!" minlength="6" required>
+                </div>
+                <div class="form-field">
+                    <label>显示名称</label>
+                    <input name="displayName" placeholder="前台用户">
+                </div>
+                <div class="form-field">
+                    <label>手机号</label>
+                    <input name="phone" placeholder="可选">
+                </div>
+                <div class="form-field">
+                    <label>邮箱</label>
+                    <input name="email" placeholder="可选">
+                </div>
+                <div class="form-field">
+                    <label>授权银行 Code</label>
+                    <input name="authorizedBankCodes" value="*" placeholder="* 表示全部，多个 Code 用英文逗号分隔">
+                </div>
+            </div>
+            <div class="modal-note">首次前台登录会自动绑定 machineCode；换电脑登录需要后台解除绑定。</div>
+            <div class="modal-footer">
+                <button class="secondary-button" type="button" data-modal-close>取消</button>
+                <button class="primary-button" type="submit">创建账号</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="edit-account-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-account-title">
+        <div class="modal-header">
+            <h2 id="edit-account-title">编辑账号资料</h2>
+            <button class="icon-button" type="button" data-modal-close aria-label="关闭">×</button>
+        </div>
+        <form method="post" id="edit-account-form">
+            <input type="hidden" name="keyword" th:value="${keyword}">
+            <input type="hidden" name="enabled" th:value="${enabledFilter}">
+            <input type="hidden" name="binding" th:value="${bindingFilter}">
+            <div class="modal-body form-grid">
+                <div class="form-field">
+                    <label>登录账号</label>
+                    <input id="edit-account-name" disabled>
+                </div>
+                <div class="form-field">
+                    <label>显示名称</label>
+                    <input id="edit-display-name" name="displayName">
+                </div>
+                <div class="form-field">
+                    <label>手机号</label>
+                    <input id="edit-phone" name="phone">
+                </div>
+                <div class="form-field">
+                    <label>邮箱</label>
+                    <input id="edit-email" name="email">
+                </div>
+                <div class="form-field full-span">
+                    <label>授权银行 Code</label>
+                    <textarea id="edit-bank-codes" name="authorizedBankCodes"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="secondary-button" type="button" data-modal-close>取消</button>
+                <button class="primary-button" type="submit">保存编辑</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const openModal = (modal) => {
+            modal.hidden = false;
+            document.body.classList.add("modal-open");
+            const firstInput = modal.querySelector("input:not([type='hidden']):not([disabled]), textarea, button");
+            if (firstInput) {
+                firstInput.focus();
+            }
+        };
+
+        const closeModal = (modal) => {
+            modal.hidden = true;
+            document.body.classList.remove("modal-open");
+        };
+
+        document.querySelectorAll("[data-modal-open]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const modal = document.getElementById(button.dataset.modalOpen);
+                if (!modal) {
+                    return;
+                }
+
+                if (modal.id === "edit-account-modal") {
+                    document.getElementById("edit-account-form").action = button.dataset.action || "";
+                    document.getElementById("edit-account-name").value = button.dataset.account || "";
+                    document.getElementById("edit-display-name").value = button.dataset.displayName || "";
+                    document.getElementById("edit-phone").value = button.dataset.phone || "";
+                    document.getElementById("edit-email").value = button.dataset.email || "";
+                    document.getElementById("edit-bank-codes").value = button.dataset.bankCodes || "*";
+                }
+
+                openModal(modal);
+            });
+        });
+
+        document.querySelectorAll("[data-modal-close]").forEach((button) => {
+            button.addEventListener("click", () => closeModal(button.closest(".modal-backdrop")));
+        });
+
+        document.querySelectorAll(".modal-backdrop").forEach((modal) => {
+            modal.addEventListener("click", (event) => {
+                if (event.target === modal) {
+                    closeModal(modal);
+                }
+            });
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape") {
+                return;
+            }
+            document.querySelectorAll(".modal-backdrop:not([hidden])").forEach(closeModal);
+        });
+    })();
+</script>
+</body>
+</html>

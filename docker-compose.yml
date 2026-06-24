@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: speed-emulator-admin-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: speed_emulator_admin
+      MYSQL_USER: speed
+      MYSQL_PASSWORD: speed123456
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    ports:
+      - "3307:3306"
+    volumes:
+      - speed-emulator-admin-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uspeed -pspeed123456 --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: .
+    image: speed-emulator-admin:latest
+    container_name: speed-emulator-admin-web
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_URL: jdbc:mysql://mysql:3306/speed_emulator_admin?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      MYSQL_USERNAME: speed
+      MYSQL_PASSWORD: speed123456
+      JWT_SECRET: speed-emulator-admin-docker-jwt-secret-change-me
+      TZ: Asia/Shanghai
+    ports:
+      - "8088:8088"
+
+volumes:
+  speed-emulator-admin-mysql:

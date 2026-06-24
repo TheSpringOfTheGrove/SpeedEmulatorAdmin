@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>后台首页</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script defer src="/js/admin-page.js?v=2026062401"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-title">后台管理端 - 首页</div>
+    <div class="topbar-subtitle">账号、授权、日志、银行配置入口</div>
+</header>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="menu-item active" href="/admin/home">首页</a>
+        <a class="menu-item" href="/admin/accounts">登录用户管理</a>
+        <a class="menu-item" href="/admin/banks">银行管理</a>
+        <a class="menu-item" href="/admin/announcement">公告配置</a>
+        <a class="menu-item" href="/admin/logs">登录日志</a>
+        <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
+    </aside>
+    <main class="content">
+        <h1 class="page-title">首页</h1>
+        <section class="stats">
+            <div class="stat-card">
+                <div class="stat-value" th:text="${frontAccountCount}">0</div>
+                <div class="stat-label">前台登录账号</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${bankCount}">0</div>
+                <div class="stat-label">银行资料</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">API</div>
+                <div class="stat-label">/api/front/login</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">MySQL</div>
+                <div class="stat-label">生产数据库配置就绪</div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>最近登录记录</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>时间</th>
+                    <th>类型</th>
+                    <th>账号</th>
+                    <th>结果</th>
+                    <th>说明</th>
+                    <th>机器码</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="log : ${recentLogs}">
+                    <td th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                    <td th:text="${log.loginType}"></td>
+                    <td th:text="${log.account}"></td>
+                    <td><span class="badge" th:classappend="${!log.success} ? ' off'" th:text="${log.success ? '成功' : '失败'}"></span></td>
+                    <td th:text="${log.message}"></td>
+                    <td th:text="${log.machineCode}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(recentLogs)}"><td colspan="6">暂无登录记录</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+package com.speedemulator.admin.repository;
+
+import com.speedemulator.admin.entity.BankCatalog;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface BankCatalogRepository extends JpaRepository<BankCatalog, Long> {
+    Optional<BankCatalog> findByCode(String code);
+
+    List<BankCatalog> findByEnabledTrueOrderByCategoryAscSortOrderAsc();
+
+    List<BankCatalog> findByCategoryOrderBySortOrderAsc(String category);
+}

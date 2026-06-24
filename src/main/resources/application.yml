@@ -1,0 +1,28 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: SpeedEmulatorAdmin
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/speed_emulator_admin?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  thymeleaf:
+    cache: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui/index.html
+
+speed-emulator:
+  api-token-hours: 12
+  jwt-secret: ${JWT_SECRET:speed-emulator-dev-jwt-secret-change-before-production}

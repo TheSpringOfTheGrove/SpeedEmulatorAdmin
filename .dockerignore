@@ -1,0 +1,10 @@
+.git
+.idea
+.vscode
+.tools
+data
+target/*
+!target/*.jar
+logs
+*.log
+*.iml

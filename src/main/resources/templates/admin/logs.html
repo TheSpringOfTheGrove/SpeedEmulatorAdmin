@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>登录日志</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script defer src="/js/admin-page.js?v=2026062401"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-title">后台管理端 - 登录日志</div>
+    <div class="topbar-subtitle">后台登录与前台 API 登录记录</div>
+</header>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="menu-item" href="/admin/home">首页</a>
+        <a class="menu-item" href="/admin/accounts">登录用户管理</a>
+        <a class="menu-item" href="/admin/banks">银行管理</a>
+        <a class="menu-item" href="/admin/announcement">公告配置</a>
+        <a class="menu-item active" href="/admin/logs">登录日志</a>
+        <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
+    </aside>
+    <main class="content">
+        <h1 class="page-title">登录日志</h1>
+        <section class="panel">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>时间</th>
+                    <th>类型</th>
+                    <th>账号</th>
+                    <th>结果</th>
+                    <th>说明</th>
+                    <th>机器码</th>
+                    <th>IP</th>
+                    <th>登录地区</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="log : ${logs}">
+                    <td th:text="${log.id}"></td>
+                    <td th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                    <td th:text="${log.loginType}"></td>
+                    <td th:text="${log.account}"></td>
+                    <td><span class="badge" th:classappend="${!log.success} ? ' off'" th:text="${log.success ? '成功' : '失败'}"></span></td>
+                    <td th:text="${log.message}"></td>
+                    <td th:text="${log.machineCode}"></td>
+                    <td th:text="${log.ipAddress}"></td>
+                    <td th:text="${log.loginRegion}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(logs)}"><td colspan="9">暂无登录记录</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

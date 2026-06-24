@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>后台管理端</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script defer src="/js/admin-workspace.js?v=2026062401"></script>
+</head>
+<body class="workspace-page">
+<header class="topbar workspace-topbar">
+    <div class="topbar-title">后台管理端</div>
+    <nav class="topbar-nav" aria-label="后台导航">
+        <button class="topbar-nav-item" type="button" data-tab-id="home" data-tab-title="首页" data-tab-url="/admin/home">首页</button>
+        <button class="topbar-nav-item" type="button" data-tab-id="accounts" data-tab-title="登录用户管理" data-tab-url="/admin/accounts">登录用户管理</button>
+        <button class="topbar-nav-item" type="button" data-tab-id="banks" data-tab-title="银行管理" data-tab-url="/admin/banks">银行管理</button>
+        <button class="topbar-nav-item" type="button" data-tab-id="announcement" data-tab-title="公告配置" data-tab-url="/admin/announcement">公告配置</button>
+        <button class="topbar-nav-item" type="button" data-tab-id="logs" data-tab-title="登录日志" data-tab-url="/admin/logs">登录日志</button>
+    </nav>
+    <form class="workspace-logout" method="post" action="/logout">
+        <button type="submit">退出登录</button>
+    </form>
+</header>
+
+<main class="workspace-shell">
+    <div class="workspace-tabs" id="workspace-tabs" role="tablist" aria-label="已打开页面"></div>
+    <section class="workspace-frames" id="workspace-frames"></section>
+</main>
+
+<template id="workspace-tab-template">
+    <button class="workspace-tab" type="button" role="tab">
+        <span class="workspace-tab-title"></span>
+        <span class="workspace-tab-close" aria-label="关闭">×</span>
+    </button>
+</template>
+
+<template id="workspace-frame-template">
+    <iframe class="workspace-frame" title=""></iframe>
+</template>
+</body>
+</html>

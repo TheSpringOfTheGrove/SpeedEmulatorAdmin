@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>银行用户列表</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script defer src="/js/admin-page.js?v=2026062401"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-title">后台管理端 - 银行用户列表</div>
+    <div class="topbar-subtitle" th:text="${bank.name + ' / ' + bank.category + ' / ' + bank.code}">银行用户</div>
+</header>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="menu-item" href="/admin/home">首页</a>
+        <a class="menu-item" href="/admin/accounts">登录用户管理</a>
+        <a class="menu-item active" href="/admin/banks">银行管理</a>
+        <a class="menu-item" href="/admin/announcement">公告配置</a>
+        <a class="menu-item" href="/admin/logs">登录日志</a>
+        <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
+    </aside>
+    <main class="content">
+        <div class="page-heading-row">
+            <div>
+                <h1 class="page-title" th:text="${bank.name + ' 用户列表'}">银行用户列表</h1>
+                <div class="muted" th:text="${'银行 Code：' + bank.code + '，分类：' + bank.category + '，当前用户：' + #lists.size(users) + ' 条'}"></div>
+            </div>
+            <a class="secondary-button link-button" href="/admin/banks">返回银行管理</a>
+        </div>
+
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="bank-user-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>姓名</th>
+                        <th>用户编号</th>
+                        <th>账号/卡号</th>
+                        <th>电话</th>
+                        <th>开户行</th>
+                        <th>余额</th>
+                        <th>U盾编号</th>
+                        <th>备注</th>
+                        <th>更新时间</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="user : ${users}">
+                        <td th:text="${user.id}"></td>
+                        <td th:text="${user.accountName}"></td>
+                        <td th:text="${user.userCode}"></td>
+                        <td th:text="${user.accountNo}"></td>
+                        <td th:text="${user.phoneNumber}"></td>
+                        <td th:text="${user.openBranch}"></td>
+                        <td th:text="${user.balance}"></td>
+                        <td th:text="${user.UShieldNo}"></td>
+                        <td th:text="${user.remark}"></td>
+                        <td th:text="${user.updatedAt == null ? '' : #temporals.format(user.updatedAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(users)}"><td colspan="10">当前银行暂无用户</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

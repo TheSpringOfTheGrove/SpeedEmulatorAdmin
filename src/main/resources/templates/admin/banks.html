@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>银行管理</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script defer src="/js/admin-page.js?v=2026062401"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-title">后台管理端 - 银行管理</div>
+    <div class="topbar-subtitle">银行资料、分类、字段配置、模板与利率入口</div>
+</header>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="menu-item" href="/admin/home">首页</a>
+        <a class="menu-item" href="/admin/accounts">登录用户管理</a>
+        <a class="menu-item active" href="/admin/banks">银行管理</a>
+        <a class="menu-item" href="/admin/announcement">公告配置</a>
+        <a class="menu-item" href="/admin/logs">登录日志</a>
+        <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
+    </aside>
+    <main class="content">
+        <h1 class="page-title">银行管理</h1>
+        <div class="toolbar">
+            <a class="tab-button" th:classappend="${category == '个人'} ? ' active'" href="/admin/banks?category=个人">个人</a>
+            <a class="tab-button" th:classappend="${category == '对公'} ? ' active'" href="/admin/banks?category=对公">对公</a>
+            <a class="tab-button" th:classappend="${category == '地方'} ? ' active'" href="/admin/banks?category=地方">地方</a>
+            <a class="tab-button" th:classappend="${category == '凭条'} ? ' active'" href="/admin/banks?category=凭条">凭条</a>
+            <span style="flex:1"></span>
+            <button class="primary-button" type="button">新增银行</button>
+            <button class="secondary-button" type="button">导入配置</button>
+        </div>
+
+        <section class="grid-two">
+            <div class="panel">
+                <div class="bank-grid">
+                    <a class="bank-card"
+                       th:each="bank : ${banks}"
+                       th:href="@{/admin/banks/{id}/users(id=${bank.id})}"
+                       data-workspace-tab="true"
+                       th:attr="data-tab-title=${bank.name + ' 用户'}"
+                       th:text="${bank.name}"></a>
+                    <div th:if="${#lists.isEmpty(banks)}">当前分类暂无银行</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>银行配置面板</h2>
+                <div th:if="${selectedBank != null}">
+                    <div class="config-row">
+                        <div class="config-label">银行名称</div>
+                        <div th:text="${selectedBank.name}">工行</div>
+                    </div>
+                    <div class="config-row">
+                        <div class="config-label">银行 Code</div>
+                        <div th:text="${selectedBank.code}"></div>
+                    </div>
+                    <div class="config-row">
+                        <div class="config-label">分类</div>
+                        <div th:text="${selectedBank.category}">个人</div>
+                    </div>
+                    <div class="config-row">
+                        <div class="config-label">利率规则</div>
+                        <div>已配置 12 条</div>
+                    </div>
+                    <div class="config-row">
+                        <div class="config-label">字段配置</div>
+                        <div>用户字段/流水字段/参照字段/固定字段</div>
+                    </div>
+                    <div class="config-row">
+                        <div class="config-label">模板数量</div>
+                        <div>系统模板 3 + 自定义模板 2</div>
+                    </div>
+                    <div class="config-row">
+                        <div class="config-label">配置 Excel</div>
+                        <div>可读取/清空/导入/导出</div>
+                    </div>
+                    <div class="config-actions">
+                        <button class="secondary-button" type="button">编辑</button>
+                        <button class="primary-button" type="button">字段设置</button>
+                        <button class="secondary-button" type="button">设置利息</button>
+                        <button class="secondary-button" type="button">PDF 模板</button>
+                        <button class="danger-button" type="button">删除</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

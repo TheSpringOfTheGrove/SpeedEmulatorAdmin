@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>公告配置</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script defer src="/js/admin-page.js?v=2026062401"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-title">后台管理端 - 公告配置</div>
+    <div class="topbar-subtitle">维护前台展示的联系方式和公告内容</div>
+</header>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="menu-item" href="/admin/home">首页</a>
+        <a class="menu-item" href="/admin/accounts">登录用户管理</a>
+        <a class="menu-item" href="/admin/banks">银行管理</a>
+        <a class="menu-item active" href="/admin/announcement">公告配置</a>
+        <a class="menu-item" href="/admin/logs">登录日志</a>
+        <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
+    </aside>
+    <main class="content">
+        <div class="page-heading-row">
+            <div>
+                <h1 class="page-title">公告配置</h1>
+                <div class="muted" th:text="${announcement.updatedAt == null ? '尚未保存' : '最后更新：' + #temporals.format(announcement.updatedAt, 'yyyy-MM-dd HH:mm:ss')}"></div>
+            </div>
+        </div>
+
+        <div class="alert success" th:if="${message}" th:text="${message}"></div>
+        <div class="alert error" th:if="${error}" th:text="${error}"></div>
+
+        <section class="panel">
+            <form class="announcement-form" method="post" action="/admin/announcement">
+                <div class="form-field">
+                    <label for="contactConfig">联系方式配置</label>
+                    <textarea id="contactConfig" name="contactConfig" required th:text="${announcement.contactConfig}"></textarea>
+                </div>
+                <div class="form-field">
+                    <label for="announcementContent">公告内容配置</label>
+                    <textarea id="announcementContent" name="announcementContent" required th:text="${announcement.announcementContent}"></textarea>
+                </div>
+                <div class="form-note">前台调用接口：GET /api/front/announcement</div>
+                <div class="form-actions">
+                    <button class="primary-button" type="submit">保存配置</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>
