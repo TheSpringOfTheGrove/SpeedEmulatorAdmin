@@ -642,22 +642,59 @@ body.modal-open {
     min-height: 100vh;
     display: grid;
     place-items: center;
-    background: #eef3f8;
+    position: relative;
+    overflow: hidden;
+    background:
+            radial-gradient(circle at 18% 18%, rgba(47, 121, 184, .28), transparent 28%),
+            radial-gradient(circle at 78% 68%, rgba(34, 107, 58, .18), transparent 30%),
+            linear-gradient(120deg, rgba(47, 121, 184, .22), transparent 34%),
+            linear-gradient(225deg, rgba(34, 107, 58, .17), transparent 38%),
+            linear-gradient(180deg, #eaf3fa 0%, #deedf6 52%, #f4f8fb 100%);
+}
+
+.login-page::before,
+.login-page::after {
+    content: "";
+    position: fixed;
+    inset: -25%;
+    pointer-events: none;
+}
+
+.login-page::before {
+    opacity: .68;
+    background-image:
+            radial-gradient(circle at 20% 20%, rgba(47, 121, 184, .42) 0 1.2px, transparent 1.8px),
+            radial-gradient(circle at 75% 70%, rgba(15, 34, 53, .24) 0 1.1px, transparent 1.9px);
+    background-size: 24px 24px, 36px 36px;
+    animation: grain-drift 14s linear infinite;
+}
+
+.login-page::after {
+    opacity: .46;
+    background-image:
+            repeating-radial-gradient(circle at center, rgba(15, 34, 53, .18) 0 1px, transparent 1px 5px),
+            linear-gradient(115deg, transparent, rgba(255, 255, 255, .46), transparent);
+    background-size: 16px 16px, 100% 100%;
+    mix-blend-mode: multiply;
+    animation: grain-shift 9s steps(6) infinite;
 }
 
 .login-card {
     width: 390px;
-    background: #fff;
-    border: 1px solid #d8e2ee;
+    position: relative;
+    z-index: 1;
+    background: rgba(255, 255, 255, .9);
+    border: 1px solid rgba(207, 219, 232, .9);
     border-radius: 12px;
     padding: 34px 36px;
-    box-shadow: 0 16px 40px rgba(28, 70, 110, .12);
+    box-shadow: 0 24px 70px rgba(28, 70, 110, .18);
+    backdrop-filter: blur(10px);
 }
 
 .login-title {
     font-size: 26px;
     font-weight: 800;
-    margin-bottom: 8px;
+    margin-bottom: 24px;
 }
 
 .login-desc {
@@ -667,6 +704,38 @@ body.modal-open {
 
 .login-card .form-field {
     margin-bottom: 16px;
+}
+
+@keyframes grain-drift {
+    from {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+
+    to {
+        transform: translate3d(34px, -28px, 0) rotate(1deg);
+    }
+}
+
+@keyframes grain-shift {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+
+    25% {
+        transform: translate3d(-12px, 8px, 0);
+    }
+
+    50% {
+        transform: translate3d(10px, -10px, 0);
+    }
+
+    75% {
+        transform: translate3d(-6px, -4px, 0);
+    }
+
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
 }
 
 .full-width {

@@ -97,7 +97,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 默认后台账号：
 
 - 用户名：admin
-- 密码：admin123
+- 密码：admin@123~!
 
 默认前台演示账号：
 
