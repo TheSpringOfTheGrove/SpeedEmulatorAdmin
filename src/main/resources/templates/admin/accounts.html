@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>登录用户管理</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026082401)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
 </head>
 <body>
@@ -28,10 +28,11 @@
 
         <div class="alert success" th:if="${message}" th:text="${message}"></div>
         <div class="alert error" th:if="${error}" th:text="${error}"></div>
+        <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
         <section class="panel account-filter-panel">
             <h2>查询筛选</h2>
-            <form class="filter-form" method="get" action="/admin/accounts">
+            <form class="filter-form" method="get" action="/admin/accounts" data-submit-feedback="正在查询，列表马上刷新。">
                 <div class="form-field filter-keyword">
                     <label>关键词</label>
                     <input name="keyword" th:value="${keyword}" placeholder="账号、名称、手机号、邮箱">
@@ -53,8 +54,8 @@
                     </select>
                 </div>
                 <div class="filter-actions">
-                    <button class="primary-button" type="submit">查询</button>
-                    <a class="secondary-button link-button" href="/admin/accounts">重置</a>
+                    <button class="primary-button" type="submit" data-loading-text="查询中...">查询</button>
+                    <a class="secondary-button link-button" href="/admin/accounts" data-link-feedback="正在重置筛选，列表马上刷新。">重置</a>
                 </div>
             </form>
         </section>
@@ -75,7 +76,7 @@
                         <th>授权银行</th>
                         <th>机器绑定</th>
                         <th>最后登录</th>
-                        <th>状态</th>
+                        <th>状态/在线/期限</th>
                         <th>创建时间</th>
                         <th class="action-cell">操作</th>
                     </tr>
@@ -109,29 +110,39 @@
                             </div>
                             <span class="muted" th:if="${item.lastLoginAt == null}">暂无登录</span>
                         </td>
-                        <td><span class="badge" th:classappend="${!item.enabled} ? ' off'" th:text="${item.enabled ? '启用' : '停用'}"></span></td>
+                        <td>
+                            <div class="status-stack">
+                                <span class="badge" th:classappend="${!item.enabled} ? ' off'" th:text="${item.enabled ? '启用' : '停用'}"></span>
+                                <span class="badge" th:classappend="${item.online} ? ' online' : ' idle'" th:text="${item.online ? '在线' : '离线'}"></span>
+                                <div class="muted" th:if="${item.lastHeartbeatAt != null}" th:text="${'活跃：' + #temporals.format(item.lastHeartbeatAt, 'yyyy-MM-dd HH:mm:ss')}"></div>
+                                <div class="muted" th:if="${item.lastHeartbeatAt == null}">暂无活跃</div>
+                                <span class="badge off" th:if="${item.expired}">已过期</span>
+                                <div class="muted" th:text="${item.expiresAt == null ? '使用期限：不限期' : '使用至：' + #temporals.format(item.expiresAt, 'yyyy-MM-dd HH:mm')}"></div>
+                            </div>
+                        </td>
                         <td th:text="${#temporals.format(item.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
                         <td class="action-cell">
                             <div class="inline-actions">
-                                <form method="post" th:action="@{/admin/accounts/{id}/toggle(id=${item.id})}">
+                                <form method="post" th:action="@{/admin/accounts/{id}/toggle(id=${item.id})}"
+                                      th:attr="data-submit-feedback=${item.enabled ? '正在停用账号，完成后列表会自动刷新。' : '正在启用账号，完成后列表会自动刷新。'}">
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
-                                    <button class="secondary-button compact-button" type="submit" th:text="${item.enabled ? '停用' : '启用'}"></button>
+                                    <button class="secondary-button compact-button" type="submit" data-loading-text="处理中..." th:text="${item.enabled ? '停用' : '启用'}"></button>
                                 </form>
-                                <form method="post" th:action="@{/admin/accounts/{id}/unbind(id=${item.id})}">
+                                <form method="post" th:action="@{/admin/accounts/{id}/unbind(id=${item.id})}"
+                                      data-submit-feedback="正在解除机器绑定，完成后列表会自动刷新。">
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
-                                    <button class="secondary-button compact-button" type="submit" th:disabled="${#strings.isEmpty(item.boundMachineCode)}">解绑</button>
+                                    <button class="secondary-button compact-button" type="submit" data-loading-text="解绑中..." th:disabled="${#strings.isEmpty(item.boundMachineCode)}">解绑</button>
                                 </form>
-                                <form class="reset-form" method="post" th:action="@{/admin/accounts/{id}/reset-password(id=${item.id})}">
-                                    <input type="hidden" name="keyword" th:value="${keyword}">
-                                    <input type="hidden" name="enabled" th:value="${enabledFilter}">
-                                    <input type="hidden" name="binding" th:value="${bindingFilter}">
-                                    <input name="newPassword" value="Aa123456!" minlength="6" required>
-                                    <button class="primary-button compact-button" type="submit">重置密码</button>
-                                </form>
+                                <button class="primary-button compact-button" type="button"
+                                        data-modal-open="reset-password-modal"
+                                        th:attr="data-action=@{/admin/accounts/{id}/reset-password(id=${item.id})},
+                                                 data-account=${item.account}">
+                                    重置密码
+                                </button>
                                 <button class="secondary-button compact-button" type="button"
                                         data-modal-open="edit-account-modal"
                                         th:attr="data-action=@{/admin/accounts/{id}/edit(id=${item.id})},
@@ -139,9 +150,19 @@
                                                  data-display-name=${item.displayName},
                                                  data-phone=${item.phone},
                                                  data-email=${item.email},
-                                                 data-bank-codes=${item.authorizedBankCodes}">
+                                                 data-bank-codes=${item.authorizedBankCodes}"
+                                        th:data-expires-at="${item.expiresAt == null ? '' : #temporals.format(item.expiresAt, 'yyyy-MM-dd''T''HH:mm')}">
                                     编辑资料
                                 </button>
+                                <form method="post"
+                                      th:action="@{/admin/accounts/{id}/delete(id=${item.id})}"
+                                      data-confirm="确定删除该账号？删除后该账号将无法登录。"
+                                      data-submit-feedback="正在删除账号，完成后列表会自动刷新。">
+                                    <input type="hidden" name="keyword" th:value="${keyword}">
+                                    <input type="hidden" name="enabled" th:value="${enabledFilter}">
+                                    <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <button class="danger-button compact-button" type="submit" data-loading-text="删除中...">删除</button>
+                                </form>
                             </div>
                         </td>
                     </tr>
@@ -153,13 +174,45 @@
     </main>
 </div>
 
+<div class="modal-backdrop" id="reset-password-modal" hidden>
+    <div class="modal-dialog compact-modal" role="dialog" aria-modal="true" aria-labelledby="reset-password-title">
+        <div class="modal-header">
+            <h2 id="reset-password-title">重置账号密码</h2>
+            <button class="icon-button" type="button" data-modal-close aria-label="关闭">×</button>
+        </div>
+        <form method="post" id="reset-password-form" data-submit-feedback="正在重置密码，完成后列表会自动刷新。">
+            <input type="hidden" name="keyword" th:value="${keyword}">
+            <input type="hidden" name="enabled" th:value="${enabledFilter}">
+            <input type="hidden" name="binding" th:value="${bindingFilter}">
+            <div class="modal-body form-grid">
+                <div class="form-field full-span">
+                    <label>登录账号</label>
+                    <input id="reset-password-account" disabled>
+                </div>
+                <div class="default-password-line full-span">
+                    默认密码：<strong>Aa123456!</strong>
+                </div>
+                <div class="form-field full-span">
+                    <label>新密码</label>
+                    <input id="reset-password-input" name="newPassword" type="text" value="Aa123456!" minlength="6" required>
+                </div>
+            </div>
+            <div class="modal-note">默认密码已明文显示，可直接保存，也可以修改后再重置。</div>
+            <div class="modal-footer">
+                <button class="secondary-button" type="button" data-modal-close>取消</button>
+                <button class="primary-button" type="submit" data-loading-text="重置中...">确认重置</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal-backdrop" id="create-account-modal" hidden>
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="create-account-title">
         <div class="modal-header">
             <h2 id="create-account-title">创建前台登录账号</h2>
             <button class="icon-button" type="button" data-modal-close aria-label="关闭">×</button>
         </div>
-        <form method="post" action="/admin/accounts">
+        <form method="post" action="/admin/accounts" data-submit-feedback="正在创建账号，完成后列表会自动刷新。">
             <input type="hidden" name="keyword" th:value="${keyword}">
             <input type="hidden" name="enabled" th:value="${enabledFilter}">
             <input type="hidden" name="binding" th:value="${bindingFilter}">
@@ -188,11 +241,22 @@
                     <label>授权银行 Code</label>
                     <input name="authorizedBankCodes" value="*" placeholder="* 表示全部，多个 Code 用英文逗号分隔">
                 </div>
+                <div class="form-field full-span">
+                    <label>账号使用截止时间</label>
+                    <div class="expires-picker">
+                        <input id="create-expires-at" name="expiresAt" type="datetime-local">
+                        <div class="expires-quick-actions">
+                            <button class="secondary-button compact-button" type="button" data-expire-preset="week" data-expire-target="create-expires-at">一周</button>
+                            <button class="secondary-button compact-button" type="button" data-expire-preset="month" data-expire-target="create-expires-at">一个月</button>
+                            <button class="secondary-button compact-button" type="button" data-expire-preset="year" data-expire-target="create-expires-at">1年</button>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-note">首次前台登录会自动绑定 machineCode；换电脑登录需要后台解除绑定。</div>
             <div class="modal-footer">
                 <button class="secondary-button" type="button" data-modal-close>取消</button>
-                <button class="primary-button" type="submit">创建账号</button>
+                <button class="primary-button" type="submit" data-loading-text="创建中...">创建账号</button>
             </div>
         </form>
     </div>
@@ -204,7 +268,7 @@
             <h2 id="edit-account-title">编辑账号资料</h2>
             <button class="icon-button" type="button" data-modal-close aria-label="关闭">×</button>
         </div>
-        <form method="post" id="edit-account-form">
+        <form method="post" id="edit-account-form" data-submit-feedback="正在保存账号资料，完成后列表会自动刷新。">
             <input type="hidden" name="keyword" th:value="${keyword}">
             <input type="hidden" name="enabled" th:value="${enabledFilter}">
             <input type="hidden" name="binding" th:value="${bindingFilter}">
@@ -229,10 +293,21 @@
                     <label>授权银行 Code</label>
                     <textarea id="edit-bank-codes" name="authorizedBankCodes"></textarea>
                 </div>
+                <div class="form-field full-span">
+                    <label>账号使用截止时间</label>
+                    <div class="expires-picker">
+                        <input id="edit-expires-at" name="expiresAt" type="datetime-local">
+                        <div class="expires-quick-actions">
+                            <button class="secondary-button compact-button" type="button" data-expire-preset="week" data-expire-target="edit-expires-at">一周</button>
+                            <button class="secondary-button compact-button" type="button" data-expire-preset="month" data-expire-target="edit-expires-at">一个月</button>
+                            <button class="secondary-button compact-button" type="button" data-expire-preset="year" data-expire-target="edit-expires-at">1年</button>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="secondary-button" type="button" data-modal-close>取消</button>
-                <button class="primary-button" type="submit">保存编辑</button>
+                <button class="primary-button" type="submit" data-loading-text="保存中...">保存编辑</button>
             </div>
         </form>
     </div>
@@ -240,6 +315,58 @@
 
 <script>
     (() => {
+        const defaultResetPassword = "Aa123456!";
+        const toastStack = document.getElementById("toast-stack");
+
+        const pad = (value) => String(value).padStart(2, "0");
+
+        const formatDateTimeLocal = (date) => {
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        };
+
+        const resolvePresetExpiresAt = (preset) => {
+            const date = new Date();
+            if (preset === "week") {
+                date.setDate(date.getDate() + 7);
+            }
+            if (preset === "month") {
+                date.setMonth(date.getMonth() + 1);
+            }
+            if (preset === "year") {
+                date.setFullYear(date.getFullYear() + 1);
+            }
+            return formatDateTimeLocal(date);
+        };
+
+        const pushToast = (message, type = "success") => {
+            if (!toastStack || !message) {
+                return;
+            }
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastStack.appendChild(toast);
+            window.setTimeout(() => toast.classList.add("show"), 20);
+            window.setTimeout(() => {
+                toast.classList.remove("show");
+                window.setTimeout(() => toast.remove(), 240);
+            }, type === "error" ? 5200 : 3600);
+        };
+
+        document.querySelectorAll(".alert").forEach((alert) => {
+            const message = alert.textContent.trim();
+            if (message) {
+                pushToast(message, alert.classList.contains("error") ? "error" : "success");
+            }
+        });
+
+        const feedbackUrl = new URL(window.location.href);
+        if (feedbackUrl.searchParams.has("clientMessage") || feedbackUrl.searchParams.has("clientError")) {
+            feedbackUrl.searchParams.delete("clientMessage");
+            feedbackUrl.searchParams.delete("clientError");
+            window.history.replaceState({}, document.title, feedbackUrl.toString());
+        }
+
         const openModal = (modal) => {
             modal.hidden = false;
             document.body.classList.add("modal-open");
@@ -268,9 +395,29 @@
                     document.getElementById("edit-phone").value = button.dataset.phone || "";
                     document.getElementById("edit-email").value = button.dataset.email || "";
                     document.getElementById("edit-bank-codes").value = button.dataset.bankCodes || "*";
+                    document.getElementById("edit-expires-at").value = button.dataset.expiresAt || "";
+                }
+
+                if (modal.id === "reset-password-modal") {
+                    document.getElementById("reset-password-form").action = button.dataset.action || "";
+                    document.getElementById("reset-password-account").value = button.dataset.account || "";
+                    document.getElementById("reset-password-input").value = defaultResetPassword;
+                }
+
+                if (modal.id === "create-account-modal") {
+                    document.getElementById("create-expires-at").value = "";
                 }
 
                 openModal(modal);
+            });
+        });
+
+        document.querySelectorAll("[data-expire-preset]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const target = document.getElementById(button.dataset.expireTarget || "");
+                if (target) {
+                    target.value = resolvePresetExpiresAt(button.dataset.expirePreset);
+                }
             });
         });
 
@@ -283,6 +430,116 @@
                 if (event.target === modal) {
                     closeModal(modal);
                 }
+            });
+        });
+
+        const setSubmitState = (form, submitter, submitting) => {
+            form.dataset.submitting = submitting ? "true" : "false";
+            form.classList.toggle("form-submitting", submitting);
+            form.querySelectorAll("button[type='submit']").forEach((button) => {
+                if (submitting) {
+                    button.dataset.wasDisabled = button.disabled ? "true" : "false";
+                    if (button !== submitter) {
+                        button.disabled = true;
+                    }
+                    return;
+                }
+                button.disabled = button.dataset.wasDisabled === "true";
+                delete button.dataset.wasDisabled;
+            });
+            if (!submitter) {
+                return;
+            }
+            if (submitting) {
+                submitter.dataset.originalText = submitter.textContent.trim();
+                submitter.textContent = submitter.dataset.loadingText || "处理中...";
+                submitter.classList.add("is-loading");
+                submitter.setAttribute("aria-busy", "true");
+                return;
+            }
+            submitter.textContent = submitter.dataset.originalText || submitter.textContent;
+            submitter.classList.remove("is-loading");
+            submitter.removeAttribute("aria-busy");
+        };
+
+        const parseFeedback = async (response) => {
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            return {
+                success: doc.querySelector(".alert.success")?.textContent.trim() || "",
+                error: doc.querySelector(".alert.error")?.textContent.trim() || ""
+            };
+        };
+
+        const buildRefreshUrl = (baseUrl, key, message) => {
+            const url = new URL(baseUrl || "/admin/accounts", window.location.href);
+            url.searchParams.delete("clientMessage");
+            url.searchParams.delete("clientError");
+            url.searchParams.set(key, message);
+            return url.toString();
+        };
+
+        document.querySelectorAll("form").forEach((form) => {
+            form.addEventListener("submit", async (event) => {
+                const method = (form.getAttribute("method") || "get").toLowerCase();
+                const confirmMessage = form.dataset.confirm;
+                if (confirmMessage && !window.confirm(confirmMessage)) {
+                    event.preventDefault();
+                    return;
+                }
+
+                const submitter = event.submitter || form.querySelector("button[type='submit']");
+                if (method !== "post") {
+                    setSubmitState(form, submitter, true);
+                    pushToast(form.dataset.submitFeedback || "请求已提交，正在刷新列表。", "progress");
+                    return;
+                }
+
+                event.preventDefault();
+                if (form.dataset.submitting === "true") {
+                    return;
+                }
+                if (!form.reportValidity()) {
+                    return;
+                }
+
+                setSubmitState(form, submitter, true);
+                pushToast(form.dataset.submitFeedback || "请求已提交，正在刷新列表。", "progress");
+
+                const controller = new AbortController();
+                const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        body: new FormData(form),
+                        credentials: "same-origin",
+                        signal: controller.signal
+                    });
+                    window.clearTimeout(timeoutId);
+
+                    if (response.url && new URL(response.url).pathname === "/login") {
+                        window.top.location.href = response.url;
+                        return;
+                    }
+
+                    const feedback = await parseFeedback(response);
+                    const isError = !response.ok || Boolean(feedback.error);
+                    const message = isError
+                        ? (feedback.error || "操作失败，请刷新后重试。")
+                        : (feedback.success || "操作成功，列表已刷新");
+                    window.location.href = buildRefreshUrl(response.url || "/admin/accounts", isError ? "clientError" : "clientMessage", message);
+                } catch (error) {
+                    window.clearTimeout(timeoutId);
+                    setSubmitState(form, submitter, false);
+                    pushToast("提交没有完成，请检查网络后重试。", "error");
+                }
+            });
+        });
+
+        document.querySelectorAll("[data-link-feedback]").forEach((link) => {
+            link.addEventListener("click", () => {
+                pushToast(link.dataset.linkFeedback || "正在刷新列表。", "progress");
+                link.classList.add("is-loading");
             });
         });
 

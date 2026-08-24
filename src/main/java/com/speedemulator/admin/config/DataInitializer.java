@@ -72,7 +72,7 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedDemoFrontAccount() {
-        if (!frontAccountRepository.existsByAccount("demo@qq.com")) {
+        if (frontAccountRepository.count() == 0 && !frontAccountRepository.existsByAccount("demo@qq.com")) {
             frontAccountService.createAccount("demo@qq.com", "Aa123456!", "演示前台账号", "", "demo@qq.com", "*");
         }
     }

@@ -3,6 +3,7 @@ package com.speedemulator.admin.controller.api;
 import com.speedemulator.admin.dto.ApiResponse;
 import com.speedemulator.admin.dto.FrontLoginRequest;
 import com.speedemulator.admin.dto.FrontLoginResponse;
+import com.speedemulator.admin.dto.FrontOnlineStatusResponse;
 import com.speedemulator.admin.service.FrontLoginService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -43,6 +44,15 @@ public class FrontAuthApiController {
     public ResponseEntity<ApiResponse<FrontLoginResponse>> session(@RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
         try {
             return ResponseEntity.ok(ApiResponse.ok(frontLoginService.validateToken(authorizationHeader)));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(401).body(ApiResponse.fail(ex.getMessage()));
+        }
+    }
+
+    @PostMapping({"/online", "/heartbeat"})
+    public ResponseEntity<ApiResponse<FrontOnlineStatusResponse>> heartbeat(@RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
+        try {
+            return ResponseEntity.ok(ApiResponse.ok(frontLoginService.heartbeat(authorizationHeader)));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(401).body(ApiResponse.fail(ex.getMessage()));
         }

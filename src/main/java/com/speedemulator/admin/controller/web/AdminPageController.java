@@ -9,12 +9,15 @@ import com.speedemulator.admin.service.BankUserInfoService;
 import com.speedemulator.admin.service.FrontAccountService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDateTime;
 
 @Controller
 public class AdminPageController {
@@ -60,6 +63,8 @@ public class AdminPageController {
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "ALL") String enabled,
             @RequestParam(defaultValue = "ALL") String binding,
+            @RequestParam(required = false) String clientMessage,
+            @RequestParam(required = false) String clientError,
             Model model,
             HttpSession session) {
         String enabledFilter = normalizeEnabledFilter(enabled);
@@ -69,6 +74,12 @@ public class AdminPageController {
         model.addAttribute("keyword", keyword == null ? "" : keyword.trim());
         model.addAttribute("enabledFilter", enabledFilter);
         model.addAttribute("bindingFilter", bindingFilter);
+        if (clientMessage != null && !clientMessage.isBlank()) {
+            model.addAttribute("message", clientMessage.trim());
+        }
+        if (clientError != null && !clientError.isBlank()) {
+            model.addAttribute("error", clientError.trim());
+        }
         return "admin/accounts";
     }
 
@@ -80,13 +91,15 @@ public class AdminPageController {
             @RequestParam(required = false) String phone,
             @RequestParam(required = false) String email,
             @RequestParam(defaultValue = "*") String authorizedBankCodes,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime expiresAt,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "ALL") String enabled,
             @RequestParam(defaultValue = "ALL") String binding,
             RedirectAttributes redirectAttributes) {
         try {
-            frontAccountService.createAccount(account, password, displayName, phone, email, authorizedBankCodes);
-            redirectAttributes.addFlashAttribute("message", "前台登录账号创建成功");
+            frontAccountService.createAccount(account, password, displayName, phone, email, authorizedBankCodes, expiresAt);
+            redirectAttributes.addFlashAttribute("message", "前台登录账号创建成功，列表已刷新");
+            return "redirect:/admin/accounts";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
@@ -100,14 +113,15 @@ public class AdminPageController {
             @RequestParam(required = false) String phone,
             @RequestParam(required = false) String email,
             @RequestParam(defaultValue = "*") String authorizedBankCodes,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime expiresAt,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "ALL") String enabled,
             @RequestParam(defaultValue = "ALL") String binding,
             RedirectAttributes redirectAttributes) {
         try {
-            frontAccountService.updateAccount(id, displayName, phone, email, authorizedBankCodes);
-            redirectAttributes.addFlashAttribute("message", "账号信息已更新");
-        } catch (IllegalArgumentException ex) {
+            frontAccountService.updateAccount(id, displayName, phone, email, authorizedBankCodes, expiresAt);
+            redirectAttributes.addFlashAttribute("message", "账号信息已保存，列表已刷新");
+        } catch (RuntimeException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
         return redirectToAccounts(redirectAttributes, keyword, enabled, binding);
@@ -120,8 +134,12 @@ public class AdminPageController {
             @RequestParam(defaultValue = "ALL") String enabled,
             @RequestParam(defaultValue = "ALL") String binding,
             RedirectAttributes redirectAttributes) {
-        frontAccountService.toggleEnabled(id);
-        redirectAttributes.addFlashAttribute("message", "账号状态已更新");
+        try {
+            boolean enabledNow = frontAccountService.toggleEnabled(id);
+            redirectAttributes.addFlashAttribute("message", (enabledNow ? "账号已启用" : "账号已停用") + "，列表已刷新");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
         return redirectToAccounts(redirectAttributes, keyword, enabled, binding);
     }
 
@@ -132,8 +150,12 @@ public class AdminPageController {
             @RequestParam(defaultValue = "ALL") String enabled,
             @RequestParam(defaultValue = "ALL") String binding,
             RedirectAttributes redirectAttributes) {
-        frontAccountService.unbindMachine(id);
-        redirectAttributes.addFlashAttribute("message", "机器绑定已解除");
+        try {
+            frontAccountService.unbindMachine(id);
+            redirectAttributes.addFlashAttribute("message", "机器绑定已解除，列表已刷新");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
         return redirectToAccounts(redirectAttributes, keyword, enabled, binding);
     }
 
@@ -147,8 +169,24 @@ public class AdminPageController {
             RedirectAttributes redirectAttributes) {
         try {
             frontAccountService.resetPassword(id, newPassword);
-            redirectAttributes.addFlashAttribute("message", "密码已重置");
-        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("message", "密码已重置，列表已刷新");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectToAccounts(redirectAttributes, keyword, enabled, binding);
+    }
+
+    @PostMapping("/admin/accounts/{id}/delete")
+    public String deleteAccount(
+            @PathVariable Long id,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "ALL") String enabled,
+            @RequestParam(defaultValue = "ALL") String binding,
+            RedirectAttributes redirectAttributes) {
+        try {
+            frontAccountService.deleteAccount(id);
+            redirectAttributes.addFlashAttribute("message", "账号已删除，列表已刷新");
+        } catch (RuntimeException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
         return redirectToAccounts(redirectAttributes, keyword, enabled, binding);

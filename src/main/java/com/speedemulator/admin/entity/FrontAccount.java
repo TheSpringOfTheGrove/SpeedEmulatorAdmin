@@ -10,9 +10,13 @@ import java.time.LocalDateTime;
 @Setter
 @Entity
 @Table(name = "front_accounts", indexes = {
-        @Index(name = "idx_front_accounts_account", columnList = "account", unique = true)
+        @Index(name = "idx_front_accounts_account", columnList = "account", unique = true),
+        @Index(name = "idx_front_accounts_last_heartbeat_at", columnList = "last_heartbeat_at"),
+        @Index(name = "idx_front_accounts_expires_at", columnList = "expires_at")
 })
 public class FrontAccount {
+    public static final long ONLINE_TIMEOUT_MINUTES = 5;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -51,6 +55,12 @@ public class FrontAccount {
     @Column(length = 128)
     private String lastMachineCode;
 
+    @Column(name = "last_heartbeat_at")
+    private LocalDateTime lastHeartbeatAt;
+
+    @Column(name = "expires_at")
+    private LocalDateTime expiresAt;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -59,5 +69,20 @@ public class FrontAccount {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
+    }
+
+    @Transient
+    public boolean isOnline() {
+        return Boolean.TRUE.equals(enabled)
+                && !isExpired()
+                && boundMachineCode != null
+                && !boundMachineCode.isBlank()
+                && lastHeartbeatAt != null
+                && !lastHeartbeatAt.isBefore(LocalDateTime.now().minusMinutes(ONLINE_TIMEOUT_MINUTES));
+    }
+
+    @Transient
+    public boolean isExpired() {
+        return expiresAt != null && !expiresAt.isAfter(LocalDateTime.now());
     }
 }

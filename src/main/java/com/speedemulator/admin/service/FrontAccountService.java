@@ -5,6 +5,7 @@ import com.speedemulator.admin.repository.FrontAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -30,6 +31,11 @@ public class FrontAccountService {
 
     @Transactional
     public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes) {
+        return createAccount(account, rawPassword, displayName, phone, email, authorizedBankCodes, null);
+    }
+
+    @Transactional
+    public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt) {
         String normalized = account == null ? "" : account.trim();
         if (normalized.isBlank()) {
             throw new IllegalArgumentException("登录账号不能为空");
@@ -48,32 +54,40 @@ public class FrontAccountService {
         entity.setPhone(blankToNull(phone));
         entity.setEmail(blankToNull(email));
         entity.setAuthorizedBankCodes(normalizeBankCodes(authorizedBankCodes));
+        entity.setExpiresAt(expiresAt);
         entity.setEnabled(true);
         return frontAccountRepository.save(entity);
     }
 
     @Transactional
-    public void updateAccount(Long id, String displayName, String phone, String email, String authorizedBankCodes) {
-        FrontAccount account = frontAccountRepository.findById(id).orElseThrow();
+    public void updateAccount(Long id, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt) {
+        FrontAccount account = findAccountOrThrow(id);
         account.setDisplayName(normalizeDisplayName(displayName, account.getAccount()));
         account.setPhone(blankToNull(phone));
         account.setEmail(blankToNull(email));
         account.setAuthorizedBankCodes(normalizeBankCodes(authorizedBankCodes));
+        account.setExpiresAt(expiresAt);
         frontAccountRepository.save(account);
     }
 
     @Transactional
-    public void toggleEnabled(Long id) {
-        FrontAccount account = frontAccountRepository.findById(id).orElseThrow();
-        account.setEnabled(!Boolean.TRUE.equals(account.getEnabled()));
+    public boolean toggleEnabled(Long id) {
+        FrontAccount account = findAccountOrThrow(id);
+        boolean enabled = !Boolean.TRUE.equals(account.getEnabled());
+        account.setEnabled(enabled);
+        if (!enabled) {
+            account.setLastHeartbeatAt(null);
+        }
         frontAccountRepository.save(account);
+        return enabled;
     }
 
     @Transactional
     public void unbindMachine(Long id) {
-        FrontAccount account = frontAccountRepository.findById(id).orElseThrow();
+        FrontAccount account = findAccountOrThrow(id);
         account.setBoundMachineCode(null);
         account.setBoundAt(null);
+        account.setLastHeartbeatAt(null);
         frontAccountRepository.save(account);
     }
 
@@ -82,9 +96,19 @@ public class FrontAccountService {
         if (rawPassword == null || rawPassword.length() < 6) {
             throw new IllegalArgumentException("密码长度不能少于 6 位");
         }
-        FrontAccount account = frontAccountRepository.findById(id).orElseThrow();
+        FrontAccount account = findAccountOrThrow(id);
         account.setPasswordHash(passwordService.hash(rawPassword));
         frontAccountRepository.save(account);
+    }
+
+    @Transactional
+    public void deleteAccount(Long id) {
+        frontAccountRepository.delete(findAccountOrThrow(id));
+    }
+
+    private FrontAccount findAccountOrThrow(Long id) {
+        return frontAccountRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("账号不存在或已被删除，请刷新列表"));
     }
 
     private static Boolean parseEnabledFilter(String enabledFilter) {

@@ -3,6 +3,7 @@ package com.speedemulator.admin.service;
 import com.speedemulator.admin.dto.BankInfoDto;
 import com.speedemulator.admin.dto.FrontLoginRequest;
 import com.speedemulator.admin.dto.FrontLoginResponse;
+import com.speedemulator.admin.dto.FrontOnlineStatusResponse;
 import com.speedemulator.admin.dto.JwtClaims;
 import com.speedemulator.admin.entity.BankCatalog;
 import com.speedemulator.admin.entity.FrontAccount;
@@ -58,6 +59,11 @@ public class FrontLoginService {
                     return new IllegalArgumentException("账号不存在或已停用");
                 });
 
+        if (account.isExpired()) {
+            recordFrontLogin(request, accountName, false, "账号已过期", machineCode, servletRequest);
+            throw new IllegalArgumentException("账号已过期，请联系系统管理员");
+        }
+
         if (!passwordService.matches(request.getPassword(), account.getPasswordHash())) {
             recordFrontLogin(request, accountName, false, "密码错误", machineCode, servletRequest);
             throw new IllegalArgumentException("账号或密码错误");
@@ -79,6 +85,7 @@ public class FrontLoginService {
         account.setLastLoginAt(loginAt);
         account.setLastLoginIp(loginLogService.resolveIp(servletRequest, request.getNetworkIp()));
         account.setLastMachineCode(machineCode);
+        account.setLastHeartbeatAt(loginAt);
         frontAccountRepository.save(account);
         List<BankInfoDto> banks = resolveAuthorizedBanks(account);
         LocalDateTime expiresAt = LocalDateTime.now().plusHours(apiTokenHours);
@@ -87,6 +94,7 @@ public class FrontLoginService {
         return buildResponse(token, expiresAt, account, machineCode, banks);
     }
 
+    @Transactional
     public FrontLoginResponse validateToken(String authorizationHeader) {
         String token = extractBearerToken(authorizationHeader);
         JwtClaims claims = jwtService.verify(token);
@@ -94,11 +102,35 @@ public class FrontLoginService {
                 .filter(item -> Boolean.TRUE.equals(item.getEnabled()))
                 .orElseThrow(() -> new IllegalArgumentException("账号不存在或已停用"));
 
-        if (account.getBoundMachineCode() == null || !account.getBoundMachineCode().equals(claims.machineCode())) {
-            throw new IllegalArgumentException("账号机器绑定已变更，请重新登录");
-        }
+        ensureTokenAccountUsable(account, claims.machineCode());
+        account.setLastHeartbeatAt(LocalDateTime.now());
+        account.setLastMachineCode(claims.machineCode());
+        frontAccountRepository.save(account);
 
         return buildResponse(token, claims.expiresAt(), account, claims.machineCode(), resolveAuthorizedBanks(account));
+    }
+
+    @Transactional
+    public FrontOnlineStatusResponse heartbeat(String authorizationHeader) {
+        JwtClaims claims = jwtService.verify(extractBearerToken(authorizationHeader));
+        FrontAccount account = frontAccountRepository.findById(claims.accountId())
+                .filter(item -> Boolean.TRUE.equals(item.getEnabled()))
+                .orElseThrow(() -> new IllegalArgumentException("账号不存在或已停用"));
+
+        ensureTokenAccountUsable(account, claims.machineCode());
+
+        LocalDateTime heartbeatAt = LocalDateTime.now();
+        account.setLastHeartbeatAt(heartbeatAt);
+        account.setLastMachineCode(claims.machineCode());
+        frontAccountRepository.save(account);
+
+        return new FrontOnlineStatusResponse(
+                account.getId(),
+                account.getAccount(),
+                account.isOnline(),
+                account.getLastHeartbeatAt(),
+                account.getExpiresAt(),
+                FrontAccount.ONLINE_TIMEOUT_MINUTES * 60);
     }
 
     private FrontLoginResponse buildResponse(String token, LocalDateTime expiresAt, FrontAccount account, String machineCode, List<BankInfoDto> banks) {
@@ -136,6 +168,15 @@ public class FrontLoginService {
 
     private BankInfoDto toDto(BankCatalog bank) {
         return new BankInfoDto(bank.getCode(), bank.getName(), bank.getCategory());
+    }
+
+    private static void ensureTokenAccountUsable(FrontAccount account, String machineCode) {
+        if (account.isExpired()) {
+            throw new IllegalArgumentException("账号已过期，请联系系统管理员");
+        }
+        if (account.getBoundMachineCode() == null || !account.getBoundMachineCode().equals(machineCode)) {
+            throw new IllegalArgumentException("账号机器绑定已变更，请重新登录");
+        }
     }
 
     private void recordFrontLogin(
