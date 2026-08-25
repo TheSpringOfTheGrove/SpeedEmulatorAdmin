@@ -34,30 +34,194 @@ a {
     opacity: .92;
 }
 
-.topbar-nav {
-    display: flex;
-    flex: 1;
-    gap: 10px;
-    align-items: center;
-    margin-left: 32px;
+.workspace-page {
+    overflow: hidden;
+    background: #f2f4f7;
 }
 
-.topbar-nav-item {
-    height: 34px;
-    border: 1px solid rgba(255, 255, 255, .45);
-    border-radius: 7px;
-    padding: 0 15px;
-    background: rgba(255, 255, 255, .12);
+.ruoyi-layout {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.ruoyi-sidebar {
+    min-height: 100vh;
+    background: #001529;
+    color: #b7c7d7;
+    box-shadow: 2px 0 8px rgba(0, 21, 41, .22);
+}
+
+.ruoyi-brand {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px;
     color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.ruoyi-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #409eff, #36cfc9);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.ruoyi-brand-text {
+    min-width: 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ruoyi-menu {
+    display: grid;
+    padding: 14px 0;
+}
+
+.ruoyi-menu-item {
+    width: 100%;
+    height: 54px;
+    border: 0;
+    border-left: 4px solid transparent;
+    padding: 0 18px 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: transparent;
+    color: #b7c7d7;
     cursor: pointer;
     font: inherit;
+    font-size: 17px;
+    text-align: left;
+}
+
+.ruoyi-menu-item:hover {
+    color: #fff;
+    background: #0b2136;
+}
+
+.ruoyi-menu-item.active {
+    color: #fff;
+    background: #1890ff;
+    border-left-color: #8fd3ff;
+}
+
+.ruoyi-menu-icon {
+    width: 20px;
+    display: inline-flex;
+    justify-content: center;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.ruoyi-menu-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ruoyi-main {
+    min-width: 0;
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: 64px 44px minmax(0, 1fr);
+    background: #f2f4f7;
+}
+
+.ruoyi-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 0 20px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 1px 4px rgba(0, 21, 41, .08);
+}
+
+.ruoyi-header-left,
+.ruoyi-header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.ruoyi-header-right {
+    flex-shrink: 0;
+}
+
+.ruoyi-icon-button,
+.ruoyi-tab-scroll {
+    width: 36px;
+    height: 36px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: #606c7b;
+    cursor: pointer;
+    font: inherit;
+    font-size: 21px;
+}
+
+.ruoyi-icon-button:hover,
+.ruoyi-tab-scroll:hover {
+    color: #1890ff;
+    background: #f5f7fa;
+    border-color: #e4e7ed;
+}
+
+.ruoyi-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: #909399;
     font-size: 15px;
 }
 
-.topbar-nav-item.active,
-.topbar-nav-item:hover {
-    background: #fff;
-    color: #2f79b8;
+.ruoyi-breadcrumb strong {
+    color: #606266;
+    font-weight: 700;
+}
+
+.ruoyi-breadcrumb-separator {
+    color: #c0c4cc;
+}
+
+.ruoyi-admin-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #d8dde6;
+    color: #fff;
+    font-weight: 800;
+}
+
+.ruoyi-admin-name {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #606266;
+    font-size: 15px;
 }
 
 .workspace-logout {
@@ -66,58 +230,69 @@ a {
 
 .workspace-logout button {
     height: 34px;
-    border: 1px solid rgba(255, 255, 255, .45);
-    border-radius: 7px;
-    padding: 0 15px;
-    background: rgba(255, 255, 255, .14);
-    color: #fff;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    padding: 0 12px;
+    background: #fff;
+    color: #606266;
     cursor: pointer;
     font: inherit;
-    font-size: 15px;
+    font-size: 14px;
 }
 
-.workspace-page {
-    overflow: hidden;
-    background: #eef3f8;
+.workspace-logout button:hover {
+    color: #1890ff;
+    border-color: #b3d8ff;
+    background: #ecf5ff;
 }
 
-.workspace-shell {
+.workspace-tabs-shell {
+    min-width: 0;
     display: grid;
-    grid-template-rows: 44px 1fr;
-    height: calc(100vh - 56px);
-    min-height: 0;
+    grid-template-columns: 38px minmax(0, 1fr) 38px;
+    align-items: stretch;
+    background: #fff;
+    border-bottom: 1px solid #dcdfe6;
 }
 
 .workspace-tabs {
     display: flex;
-    gap: 6px;
-    align-items: end;
+    align-items: center;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 8px 12px 0;
-    border-bottom: 1px solid #cfdbe8;
-    background: #e8eef6;
+    scrollbar-width: none;
+    border-left: 1px solid #ebeef5;
+    border-right: 1px solid #ebeef5;
+}
+
+.workspace-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .workspace-tab {
+    flex: 0 0 auto;
+    height: 36px;
+    min-width: 96px;
+    max-width: 210px;
+    border: 0;
+    border-right: 1px solid #ebeef5;
+    padding: 0 12px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    max-width: 210px;
-    height: 36px;
-    border: 1px solid #c6d4e4;
-    border-bottom: 0;
-    border-radius: 8px 8px 0 0;
-    padding: 0 10px 0 14px;
-    background: #f7f9fc;
-    color: #455466;
+    background: #fff;
+    color: #606266;
     cursor: pointer;
     font: inherit;
+    font-size: 14px;
 }
 
 .workspace-tab.active {
-    background: #fff;
-    color: #0f2235;
+    background: #409eff;
+    color: #fff;
+}
+
+.workspace-tab.pinned {
     font-weight: 700;
 }
 
@@ -128,20 +303,21 @@ a {
 }
 
 .workspace-tab-close {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #718196;
+    color: inherit;
     font-size: 17px;
     line-height: 1;
+    opacity: .72;
 }
 
 .workspace-tab-close:hover {
-    background: #e6edf5;
-    color: #a22828;
+    background: rgba(255, 255, 255, .22);
+    opacity: 1;
 }
 
 .workspace-tab-close[hidden] {
@@ -150,7 +326,7 @@ a {
 
 .workspace-frames {
     min-height: 0;
-    background: #f3f6f9;
+    background: #f2f4f7;
 }
 
 .workspace-frame {
@@ -158,11 +334,30 @@ a {
     width: 100%;
     height: 100%;
     border: 0;
-    background: #f3f6f9;
+    background: #f2f4f7;
 }
 
 .workspace-frame.active {
     display: block;
+}
+
+body.sidebar-collapsed {
+    grid-template-columns: 72px minmax(0, 1fr);
+}
+
+body.sidebar-collapsed .ruoyi-brand {
+    justify-content: center;
+    padding: 0;
+}
+
+body.sidebar-collapsed .ruoyi-brand-text,
+body.sidebar-collapsed .ruoyi-menu-text {
+    display: none;
+}
+
+body.sidebar-collapsed .ruoyi-menu-item {
+    justify-content: center;
+    padding: 0;
 }
 
 .shell {
@@ -216,7 +411,7 @@ a {
 
 .page-title {
     margin: 0 0 18px;
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 800;
 }
 
@@ -260,7 +455,7 @@ a {
 .secondary-button,
 .danger-button {
     height: 43px;
-    border-radius: 8px;
+    border-radius: 4px;
     padding: 0 16px;
     border: 1px solid #cbd8e7;
     cursor: pointer;
@@ -269,19 +464,37 @@ a {
 
 .primary-button {
     color: #fff;
-    background: #2f79b8;
-    border-color: #2f79b8;
+    background: #409eff;
+    border-color: #409eff;
     font-weight: 700;
 }
 
 .secondary-button {
     background: #fff;
-    color: #0f2235;
+    color: #606266;
 }
 
 .danger-button {
     background: #fff;
-    color: #a22828;
+    color: #f56c6c;
+    border-color: #fbc4c4;
+}
+
+.primary-button:hover {
+    background: #66b1ff;
+    border-color: #66b1ff;
+}
+
+.secondary-button:hover {
+    color: #409eff;
+    border-color: #b3d8ff;
+    background: #ecf5ff;
+}
+
+.danger-button:hover {
+    color: #fff;
+    background: #f56c6c;
+    border-color: #f56c6c;
 }
 
 .primary-button:disabled,
@@ -309,9 +522,11 @@ a {
 
 .panel {
     background: #fff;
-    border: 1px solid #cfdbe8;
-    border-radius: 10px;
-    padding: 26px 28px;
+    border: 1px solid #ebeef5;
+    border-top: 3px solid #409eff;
+    border-radius: 4px;
+    padding: 24px 26px;
+    box-shadow: 0 1px 3px rgba(0, 21, 41, .04);
 }
 
 .account-filter-panel {
@@ -452,12 +667,21 @@ a {
 input,
 textarea,
 select {
-    border: 1px solid #cfdbe8;
-    border-radius: 7px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
     min-height: 39px;
     padding: 8px 11px;
     font: inherit;
     background: #fff;
+    color: #606266;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: #409eff;
+    outline: 0;
+    box-shadow: 0 0 0 2px rgba(64, 158, 255, .12);
 }
 
 textarea {
@@ -491,15 +715,16 @@ table {
 
 th,
 td {
-    border-bottom: 1px solid #e5edf4;
+    border-bottom: 1px solid #ebeef5;
     padding: 12px 10px;
     text-align: left;
     font-size: 14px;
 }
 
 th {
-    color: #455466;
-    background: #f7f9fb;
+    color: #303133;
+    background: #f5f7fa;
+    font-weight: 700;
 }
 
 .badge {
@@ -852,7 +1077,7 @@ body.modal-open {
 html.embedded-page,
 html.embedded-page body {
     min-height: 100%;
-    background: #f3f6f9;
+    background: #f2f4f7;
 }
 
 html.embedded-page .topbar,
@@ -866,7 +1091,35 @@ html.embedded-page .shell {
 }
 
 html.embedded-page .content {
-    padding: 24px 30px 30px;
+    padding: 28px 32px 34px;
+}
+
+html.embedded-page .page-title {
+    margin-bottom: 20px;
+    color: #303133;
+}
+
+html.embedded-page .panel {
+    margin-bottom: 20px;
+}
+
+html.embedded-page .stats {
+    margin-bottom: 20px;
+}
+
+html.embedded-page .stat-card {
+    border-color: #ebeef5;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 21, 41, .04);
+}
+
+html.embedded-page .table-wrap {
+    border: 1px solid #ebeef5;
+    border-bottom: 0;
+}
+
+html.embedded-page .panel .table-wrap {
+    margin-top: 10px;
 }
 
 @media (max-width: 1080px) {

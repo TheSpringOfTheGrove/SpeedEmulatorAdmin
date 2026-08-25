@@ -2,29 +2,70 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>后台管理端</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css}">
-    <script defer src="/js/admin-workspace.js?v=2026062401"></script>
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026082501)}">
+    <script defer src="/js/admin-workspace.js?v=2026082501"></script>
 </head>
-<body class="workspace-page">
-<header class="topbar workspace-topbar">
-    <div class="topbar-title">后台管理端</div>
-    <nav class="topbar-nav" aria-label="后台导航">
-        <button class="topbar-nav-item" type="button" data-tab-id="home" data-tab-title="首页" data-tab-url="/admin/home">首页</button>
-        <button class="topbar-nav-item" type="button" data-tab-id="accounts" data-tab-title="登录用户管理" data-tab-url="/admin/accounts">登录用户管理</button>
-        <button class="topbar-nav-item" type="button" data-tab-id="banks" data-tab-title="银行管理" data-tab-url="/admin/banks">银行管理</button>
-        <button class="topbar-nav-item" type="button" data-tab-id="announcement" data-tab-title="公告配置" data-tab-url="/admin/announcement">公告配置</button>
-        <button class="topbar-nav-item" type="button" data-tab-id="logs" data-tab-title="登录日志" data-tab-url="/admin/logs">登录日志</button>
-    </nav>
-    <form class="workspace-logout" method="post" action="/logout">
-        <button type="submit">退出登录</button>
-    </form>
-</header>
+<body class="workspace-page ruoyi-layout">
+<aside class="ruoyi-sidebar" aria-label="后台菜单">
+    <div class="ruoyi-brand">
+        <div class="ruoyi-logo">SA</div>
+        <div class="ruoyi-brand-text">Speed Admin</div>
+    </div>
 
-<main class="workspace-shell">
-    <div class="workspace-tabs" id="workspace-tabs" role="tablist" aria-label="已打开页面"></div>
+    <nav class="ruoyi-menu">
+        <button class="ruoyi-menu-item" type="button" data-tab-id="home" data-tab-title="首页" data-tab-url="/admin/home">
+            <span class="ruoyi-menu-icon">⌂</span>
+            <span class="ruoyi-menu-text">首页</span>
+        </button>
+        <button class="ruoyi-menu-item" type="button" data-tab-id="accounts" data-tab-title="登录用户管理" data-tab-url="/admin/accounts">
+            <span class="ruoyi-menu-icon">●</span>
+            <span class="ruoyi-menu-text">登录用户管理</span>
+        </button>
+        <button class="ruoyi-menu-item" type="button" data-tab-id="banks" data-tab-title="银行管理" data-tab-url="/admin/banks">
+            <span class="ruoyi-menu-icon">□</span>
+            <span class="ruoyi-menu-text">银行管理</span>
+        </button>
+        <button class="ruoyi-menu-item" type="button" data-tab-id="announcement" data-tab-title="公告配置" data-tab-url="/admin/announcement">
+            <span class="ruoyi-menu-icon">◇</span>
+            <span class="ruoyi-menu-text">公告配置</span>
+        </button>
+        <button class="ruoyi-menu-item" type="button" data-tab-id="logs" data-tab-title="登录日志" data-tab-url="/admin/logs">
+            <span class="ruoyi-menu-icon">≡</span>
+            <span class="ruoyi-menu-text">登录日志</span>
+        </button>
+    </nav>
+</aside>
+
+<section class="ruoyi-main">
+    <header class="ruoyi-header">
+        <div class="ruoyi-header-left">
+            <button class="ruoyi-icon-button" type="button" id="sidebar-toggle" aria-label="收起菜单">☰</button>
+            <div class="ruoyi-breadcrumb">
+                <span>后台管理端</span>
+                <span class="ruoyi-breadcrumb-separator">/</span>
+                <strong id="workspace-current-title">首页</strong>
+            </div>
+        </div>
+        <div class="ruoyi-header-right">
+            <button class="ruoyi-icon-button" type="button" id="workspace-refresh" aria-label="刷新当前页">↻</button>
+            <div class="ruoyi-admin-avatar" th:text="${#strings.isEmpty(adminName) ? '管' : #strings.substring(adminName, 0, 1)}">管</div>
+            <div class="ruoyi-admin-name" th:text="${#strings.isEmpty(adminName) ? '系统管理员' : adminName}">系统管理员</div>
+            <form class="workspace-logout" method="post" action="/logout">
+                <button type="submit">退出登录</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="workspace-tabs-shell">
+        <button class="ruoyi-tab-scroll" type="button" data-tab-scroll="-1" aria-label="向左滚动">‹</button>
+        <div class="workspace-tabs" id="workspace-tabs" role="tablist" aria-label="已打开页面"></div>
+        <button class="ruoyi-tab-scroll" type="button" data-tab-scroll="1" aria-label="向右滚动">›</button>
+    </div>
+
     <section class="workspace-frames" id="workspace-frames"></section>
-</main>
+</section>
 
 <template id="workspace-tab-template">
     <button class="workspace-tab" type="button" role="tab">
