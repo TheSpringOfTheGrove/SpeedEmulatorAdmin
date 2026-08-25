@@ -1,6 +1,8 @@
 package com.speedemulator.admin.repository;
 
 import com.speedemulator.admin.entity.BankCatalog;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -12,4 +14,6 @@ public interface BankCatalogRepository extends JpaRepository<BankCatalog, Long> 
     List<BankCatalog> findByEnabledTrueOrderByCategoryAscSortOrderAsc();
 
     List<BankCatalog> findByCategoryOrderBySortOrderAsc(String category);
+
+    Page<BankCatalog> findByCategoryOrderBySortOrderAsc(String category, Pageable pageable);
 }

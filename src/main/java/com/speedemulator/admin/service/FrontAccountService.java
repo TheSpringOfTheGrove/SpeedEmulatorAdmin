@@ -2,6 +2,8 @@ package com.speedemulator.admin.service;
 
 import com.speedemulator.admin.entity.FrontAccount;
 import com.speedemulator.admin.repository.FrontAccountRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,10 +25,15 @@ public class FrontAccountService {
     }
 
     public List<FrontAccount> searchAccounts(String keyword, String enabledFilter, String bindingFilter) {
+        return searchAccounts(keyword, enabledFilter, bindingFilter, Pageable.unpaged()).getContent();
+    }
+
+    public Page<FrontAccount> searchAccounts(String keyword, String enabledFilter, String bindingFilter, Pageable pageable) {
         return frontAccountRepository.searchAccounts(
                 blankToNull(keyword),
                 parseEnabledFilter(enabledFilter),
-                parseBindingFilter(bindingFilter));
+                parseBindingFilter(bindingFilter),
+                pageable);
     }
 
     @Transactional

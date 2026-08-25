@@ -8,6 +8,8 @@ import com.speedemulator.admin.entity.BankCatalog;
 import com.speedemulator.admin.entity.BankUserInfo;
 import com.speedemulator.admin.repository.BankCatalogRepository;
 import com.speedemulator.admin.repository.BankUserInfoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,10 @@ public class BankUserInfoService {
 
     public List<BankUserInfo> listByBankCatalogId(Long bankCatalogId) {
         return bankUserInfoRepository.findByBankCatalogIdOrderByUserCodeAscIdAsc(bankCatalogId);
+    }
+
+    public Page<BankUserInfo> pageByBankCatalogId(Long bankCatalogId, Pageable pageable) {
+        return bankUserInfoRepository.findByBankCatalogIdOrderByUserCodeAscIdAsc(bankCatalogId, pageable);
     }
 
     @Transactional

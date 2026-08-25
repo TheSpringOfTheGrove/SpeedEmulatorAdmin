@@ -34,6 +34,12 @@
 
         <section class="grid-two">
             <div class="panel">
+                <div class="panel-title-row">
+                    <div>
+                        <h2 th:text="${category + '银行'}">银行列表</h2>
+                        <span class="muted" th:text="${'当前分类：' + banksPage.totalElements + ' 个银行'}"></span>
+                    </div>
+                </div>
                 <div class="bank-grid">
                     <a class="bank-card"
                        th:each="bank : ${banks}"
@@ -42,6 +48,22 @@
                        th:attr="data-tab-title=${bank.name + ' 用户'}"
                        th:text="${bank.name}"></a>
                     <div th:if="${#lists.isEmpty(banks)}">当前分类暂无银行</div>
+                </div>
+                <div class="pagination-bar" th:if="${banksPage.totalElements > 0}">
+                    <div class="pagination-summary" th:text="${'显示 ' + bankPageFrom + '-' + bankPageTo + ' 个，共 ' + banksPage.totalElements + ' 个'}"></div>
+                    <div class="pagination-actions" th:if="${banksPage.totalPages > 1}">
+                        <a class="pagination-button"
+                           th:classappend="${banksPage.first} ? ' disabled'"
+                           th:href="@{/admin/banks(category=${category},page=${bankPreviousPage})}">上一页</a>
+                        <a class="pagination-button"
+                           th:each="num : ${bankPageNumbers}"
+                           th:classappend="${num == bankPageNumber} ? ' active'"
+                           th:href="@{/admin/banks(category=${category},page=${num})}"
+                           th:text="${num}">1</a>
+                        <a class="pagination-button"
+                           th:classappend="${banksPage.last} ? ' disabled'"
+                           th:href="@{/admin/banks(category=${category},page=${bankNextPage})}">下一页</a>
+                    </div>
                 </div>
             </div>
 

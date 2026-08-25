@@ -24,7 +24,7 @@
         <div class="page-heading-row">
             <div>
                 <h1 class="page-title" th:text="${bank.name + ' 用户列表'}">银行用户列表</h1>
-                <div class="muted" th:text="${'银行 Code：' + bank.code + '，分类：' + bank.category + '，当前用户：' + #lists.size(users) + ' 条'}"></div>
+                <div class="muted" th:text="${'银行 Code：' + bank.code + '，分类：' + bank.category + '，当前用户：' + usersPage.totalElements + ' 条'}"></div>
             </div>
             <a class="secondary-button link-button" href="/admin/banks">返回银行管理</a>
         </div>
@@ -62,6 +62,22 @@
                     <tr th:if="${#lists.isEmpty(users)}"><td colspan="10">当前银行暂无用户</td></tr>
                     </tbody>
                 </table>
+            </div>
+            <div class="pagination-bar" th:if="${usersPage.totalElements > 0}">
+                <div class="pagination-summary" th:text="${'显示 ' + userPageFrom + '-' + userPageTo + ' 条，共 ' + usersPage.totalElements + ' 条'}"></div>
+                <div class="pagination-actions" th:if="${usersPage.totalPages > 1}">
+                    <a class="pagination-button"
+                       th:classappend="${usersPage.first} ? ' disabled'"
+                       th:href="@{/admin/banks/{id}/users(id=${bank.id},page=${userPreviousPage})}">上一页</a>
+                    <a class="pagination-button"
+                       th:each="num : ${userPageNumbers}"
+                       th:classappend="${num == userPageNumber} ? ' active'"
+                       th:href="@{/admin/banks/{id}/users(id=${bank.id},page=${num})}"
+                       th:text="${num}">1</a>
+                    <a class="pagination-button"
+                       th:classappend="${usersPage.last} ? ' disabled'"
+                       th:href="@{/admin/banks/{id}/users(id=${bank.id},page=${userNextPage})}">下一页</a>
+                </div>
             </div>
         </section>
     </main>

@@ -64,7 +64,7 @@
             <div class="panel-title-row">
                 <div>
                     <h2>前台账号列表</h2>
-                    <span class="muted" th:text="${'当前结果：' + #lists.size(accounts) + ' 条'}"></span>
+                    <span class="muted" th:text="${'当前结果：' + accountsPage.totalElements + ' 条'}"></span>
                 </div>
             </div>
             <div class="table-wrap">
@@ -128,6 +128,7 @@
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <input type="hidden" name="page" th:value="${accountPageNumber}">
                                     <button class="secondary-button compact-button" type="submit" data-loading-text="处理中..." th:text="${item.enabled ? '停用' : '启用'}"></button>
                                 </form>
                                 <form method="post" th:action="@{/admin/accounts/{id}/unbind(id=${item.id})}"
@@ -135,6 +136,7 @@
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <input type="hidden" name="page" th:value="${accountPageNumber}">
                                     <button class="secondary-button compact-button" type="submit" data-loading-text="解绑中..." th:disabled="${#strings.isEmpty(item.boundMachineCode)}">解绑</button>
                                 </form>
                                 <button class="primary-button compact-button" type="button"
@@ -161,6 +163,7 @@
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <input type="hidden" name="page" th:value="${accountPageNumber}">
                                     <button class="danger-button compact-button" type="submit" data-loading-text="删除中...">删除</button>
                                 </form>
                             </div>
@@ -169,6 +172,22 @@
                     <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="8">暂无符合条件的前台账号</td></tr>
                     </tbody>
                 </table>
+            </div>
+            <div class="pagination-bar" th:if="${accountsPage.totalElements > 0}">
+                <div class="pagination-summary" th:text="${'显示 ' + accountPageFrom + '-' + accountPageTo + ' 条，共 ' + accountsPage.totalElements + ' 条'}"></div>
+                <div class="pagination-actions" th:if="${accountsPage.totalPages > 1}">
+                    <a class="pagination-button"
+                       th:classappend="${accountsPage.first} ? ' disabled'"
+                       th:href="@{/admin/accounts(keyword=${keyword},enabled=${enabledFilter},binding=${bindingFilter},page=${accountPreviousPage})}">上一页</a>
+                    <a class="pagination-button"
+                       th:each="num : ${accountPageNumbers}"
+                       th:classappend="${num == accountPageNumber} ? ' active'"
+                       th:href="@{/admin/accounts(keyword=${keyword},enabled=${enabledFilter},binding=${bindingFilter},page=${num})}"
+                       th:text="${num}">1</a>
+                    <a class="pagination-button"
+                       th:classappend="${accountsPage.last} ? ' disabled'"
+                       th:href="@{/admin/accounts(keyword=${keyword},enabled=${enabledFilter},binding=${bindingFilter},page=${accountNextPage})}">下一页</a>
+                </div>
             </div>
         </section>
     </main>
@@ -184,6 +203,7 @@
             <input type="hidden" name="keyword" th:value="${keyword}">
             <input type="hidden" name="enabled" th:value="${enabledFilter}">
             <input type="hidden" name="binding" th:value="${bindingFilter}">
+            <input type="hidden" name="page" th:value="${accountPageNumber}">
             <div class="modal-body form-grid">
                 <div class="form-field full-span">
                     <label>登录账号</label>
@@ -272,6 +292,7 @@
             <input type="hidden" name="keyword" th:value="${keyword}">
             <input type="hidden" name="enabled" th:value="${enabledFilter}">
             <input type="hidden" name="binding" th:value="${bindingFilter}">
+            <input type="hidden" name="page" th:value="${accountPageNumber}">
             <div class="modal-body form-grid">
                 <div class="form-field">
                     <label>登录账号</label>
