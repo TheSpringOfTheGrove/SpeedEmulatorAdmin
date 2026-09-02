@@ -11,6 +11,11 @@ public record FrontLoginResponse(
         String account,
         String displayName,
         String machineCode,
+        String permissionPlan,
+        String permissionName,
+        boolean canUsePersonalBank,
+        boolean canUseCorporateBank,
+        boolean canUploadPdf,
         List<BankInfoDto> authorizedBanks
 ) {
 }

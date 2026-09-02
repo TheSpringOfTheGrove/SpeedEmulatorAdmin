@@ -42,6 +42,10 @@ public class FrontAccount {
     @Column(nullable = false, length = 1024)
     private String authorizedBankCodes = "";
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private FrontPermissionPlan permissionPlan = FrontPermissionPlan.BASIC;
+
     @Column(length = 128)
     private String boundMachineCode;
 
@@ -69,6 +73,24 @@ public class FrontAccount {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
+        if (permissionPlan == null) {
+            permissionPlan = FrontPermissionPlan.BASIC;
+        }
+    }
+
+    @Transient
+    public FrontPermissionPlan getEffectivePermissionPlan() {
+        return FrontPermissionPlan.normalize(permissionPlan);
+    }
+
+    @Transient
+    public String getPermissionPlanCode() {
+        return getEffectivePermissionPlan().getCode();
+    }
+
+    @Transient
+    public String getPermissionPlanLabel() {
+        return getEffectivePermissionPlan().getLabel();
     }
 
     @Transient

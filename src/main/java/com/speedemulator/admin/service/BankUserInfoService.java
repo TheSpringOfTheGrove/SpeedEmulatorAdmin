@@ -94,6 +94,10 @@ public class BankUserInfoService {
                 .filter(item -> Boolean.TRUE.equals(item.getEnabled()))
                 .orElseThrow(() -> new IllegalArgumentException("银行不存在或已停用"));
 
+        if ("对公".equals(bank.getCategory()) && !session.canUseCorporateBank()) {
+            throw new IllegalArgumentException("当前账号版本不支持对公银行");
+        }
+
         boolean authorized = session.authorizedBanks().stream()
                 .map(BankInfoDto::code)
                 .anyMatch(code -> normalizedCode.equals(code));

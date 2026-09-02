@@ -1,6 +1,7 @@
 package com.speedemulator.admin.controller.web;
 
 import com.speedemulator.admin.entity.BankCatalog;
+import com.speedemulator.admin.entity.FrontPermissionPlan;
 import com.speedemulator.admin.repository.BankCatalogRepository;
 import com.speedemulator.admin.repository.FrontAccountRepository;
 import com.speedemulator.admin.repository.LoginLogRepository;
@@ -101,12 +102,13 @@ public class AdminPageController {
             @RequestParam(required = false) String email,
             @RequestParam(defaultValue = "*") String authorizedBankCodes,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime expiresAt,
+            @RequestParam(defaultValue = "BASIC") String permissionPlan,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "ALL") String enabled,
             @RequestParam(defaultValue = "ALL") String binding,
             RedirectAttributes redirectAttributes) {
         try {
-            frontAccountService.createAccount(account, password, displayName, phone, email, authorizedBankCodes, expiresAt);
+            frontAccountService.createAccount(account, password, displayName, phone, email, authorizedBankCodes, expiresAt, permissionPlan);
             redirectAttributes.addFlashAttribute("message", "前台登录账号创建成功，列表已刷新");
             return "redirect:/admin/accounts";
         } catch (IllegalArgumentException ex) {
@@ -123,13 +125,14 @@ public class AdminPageController {
             @RequestParam(required = false) String email,
             @RequestParam(defaultValue = "*") String authorizedBankCodes,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime expiresAt,
+            @RequestParam(defaultValue = "BASIC") String permissionPlan,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "ALL") String enabled,
             @RequestParam(defaultValue = "ALL") String binding,
             @RequestParam(defaultValue = "1") int page,
             RedirectAttributes redirectAttributes) {
         try {
-            frontAccountService.updateAccount(id, displayName, phone, email, authorizedBankCodes, expiresAt);
+            frontAccountService.updateAccount(id, displayName, phone, email, authorizedBankCodes, expiresAt, permissionPlan);
             redirectAttributes.addFlashAttribute("message", "账号信息已保存，列表已刷新");
         } catch (RuntimeException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
@@ -272,6 +275,7 @@ public class AdminPageController {
     private void addCommon(Model model, HttpSession session, String activeMenu) {
         model.addAttribute("adminName", session.getAttribute("ADMIN_DISPLAY_NAME"));
         model.addAttribute("activeMenu", activeMenu);
+        model.addAttribute("permissionPlans", FrontPermissionPlan.values());
     }
 
     private static String redirectToAccounts(RedirectAttributes redirectAttributes, String keyword, String enabled, String binding) {

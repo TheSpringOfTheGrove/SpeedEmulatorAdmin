@@ -1,6 +1,7 @@
 package com.speedemulator.admin.service;
 
 import com.speedemulator.admin.entity.FrontAccount;
+import com.speedemulator.admin.entity.FrontPermissionPlan;
 import com.speedemulator.admin.repository.FrontAccountRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,11 +39,16 @@ public class FrontAccountService {
 
     @Transactional
     public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes) {
-        return createAccount(account, rawPassword, displayName, phone, email, authorizedBankCodes, null);
+        return createAccount(account, rawPassword, displayName, phone, email, authorizedBankCodes, null, FrontPermissionPlan.BASIC.getCode());
     }
 
     @Transactional
     public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt) {
+        return createAccount(account, rawPassword, displayName, phone, email, authorizedBankCodes, expiresAt, FrontPermissionPlan.BASIC.getCode());
+    }
+
+    @Transactional
+    public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt, String permissionPlan) {
         String normalized = account == null ? "" : account.trim();
         if (normalized.isBlank()) {
             throw new IllegalArgumentException("登录账号不能为空");
@@ -61,6 +67,7 @@ public class FrontAccountService {
         entity.setPhone(blankToNull(phone));
         entity.setEmail(blankToNull(email));
         entity.setAuthorizedBankCodes(normalizeBankCodes(authorizedBankCodes));
+        entity.setPermissionPlan(FrontPermissionPlan.fromCode(permissionPlan));
         entity.setExpiresAt(expiresAt);
         entity.setEnabled(true);
         return frontAccountRepository.save(entity);
@@ -68,11 +75,17 @@ public class FrontAccountService {
 
     @Transactional
     public void updateAccount(Long id, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt) {
+        updateAccount(id, displayName, phone, email, authorizedBankCodes, expiresAt, null);
+    }
+
+    @Transactional
+    public void updateAccount(Long id, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt, String permissionPlan) {
         FrontAccount account = findAccountOrThrow(id);
         account.setDisplayName(normalizeDisplayName(displayName, account.getAccount()));
         account.setPhone(blankToNull(phone));
         account.setEmail(blankToNull(email));
         account.setAuthorizedBankCodes(normalizeBankCodes(authorizedBankCodes));
+        account.setPermissionPlan(FrontPermissionPlan.fromCode(permissionPlan));
         account.setExpiresAt(expiresAt);
         frontAccountRepository.save(account);
     }

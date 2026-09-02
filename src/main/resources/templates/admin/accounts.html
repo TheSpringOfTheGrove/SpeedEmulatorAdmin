@@ -74,6 +74,7 @@
                         <th>ID</th>
                         <th>账号信息</th>
                         <th>授权银行</th>
+                        <th>账号版本</th>
                         <th>机器绑定</th>
                         <th>最后登录</th>
                         <th>状态/在线/期限</th>
@@ -93,6 +94,9 @@
                         <td>
                             <span class="badge" th:if="${item.authorizedBankCodes == '*'}">全部银行</span>
                             <div class="machine-code" th:unless="${item.authorizedBankCodes == '*'}" th:text="${item.authorizedBankCodes}"></div>
+                        </td>
+                        <td>
+                            <span class="badge" th:text="${item.permissionPlanLabel}">基础版本</span>
                         </td>
                         <td>
                             <div th:if="${!#strings.isEmpty(item.boundMachineCode)}">
@@ -152,7 +156,8 @@
                                                  data-display-name=${item.displayName},
                                                  data-phone=${item.phone},
                                                  data-email=${item.email},
-                                                 data-bank-codes=${item.authorizedBankCodes}"
+                                                 data-bank-codes=${item.authorizedBankCodes},
+                                                 data-permission-plan=${item.permissionPlanCode}"
                                         th:data-expires-at="${item.expiresAt == null ? '' : #temporals.format(item.expiresAt, 'yyyy-MM-dd''T''HH:mm')}">
                                     编辑资料
                                 </button>
@@ -169,7 +174,7 @@
                             </div>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="8">暂无符合条件的前台账号</td></tr>
+                    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="9">暂无符合条件的前台账号</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -261,6 +266,15 @@
                     <label>授权银行 Code</label>
                     <input name="authorizedBankCodes" value="*" placeholder="* 表示全部，多个 Code 用英文逗号分隔">
                 </div>
+                <div class="form-field">
+                    <label>账号版本</label>
+                    <select name="permissionPlan">
+                        <option th:each="plan : ${permissionPlans}"
+                                th:value="${plan.code}"
+                                th:text="${plan.label}"
+                                th:selected="${plan.code == 'BASIC'}">基础版本</option>
+                    </select>
+                </div>
                 <div class="form-field full-span">
                     <label>账号使用截止时间</label>
                     <div class="expires-picker">
@@ -313,6 +327,14 @@
                 <div class="form-field full-span">
                     <label>授权银行 Code</label>
                     <textarea id="edit-bank-codes" name="authorizedBankCodes"></textarea>
+                </div>
+                <div class="form-field full-span">
+                    <label>账号版本</label>
+                    <select id="edit-permission-plan" name="permissionPlan">
+                        <option th:each="plan : ${permissionPlans}"
+                                th:value="${plan.code}"
+                                th:text="${plan.label}">基础版本</option>
+                    </select>
                 </div>
                 <div class="form-field full-span">
                     <label>账号使用截止时间</label>
@@ -416,6 +438,7 @@
                     document.getElementById("edit-phone").value = button.dataset.phone || "";
                     document.getElementById("edit-email").value = button.dataset.email || "";
                     document.getElementById("edit-bank-codes").value = button.dataset.bankCodes || "*";
+                    document.getElementById("edit-permission-plan").value = button.dataset.permissionPlan || "BASIC";
                     document.getElementById("edit-expires-at").value = button.dataset.expiresAt || "";
                 }
 
