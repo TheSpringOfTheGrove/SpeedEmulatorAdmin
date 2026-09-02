@@ -19,5 +19,5 @@ public interface BankCatalogRepository extends JpaRepository<BankCatalog, Long> 
 
     List<BankCatalog> findByCategoryOrderBySortOrderAsc(String category);
 
-    Page<BankCatalog> findByCategoryOrderBySortOrderAsc(String category, Pageable pageable);
+    Page<BankCatalog> findByCategoryOrderByEnabledDescSortOrderAscIdAsc(String category, Pageable pageable);
 }

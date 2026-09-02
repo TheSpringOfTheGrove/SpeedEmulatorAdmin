@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>登录日志</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090202)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
+    <script defer src="/js/admin-async-list.js?v=2026090201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -27,7 +28,7 @@
                 <div class="muted" th:text="${'当前结果：' + logsPage.totalElements + ' 条'}"></div>
             </div>
         </div>
-        <section class="panel">
+        <section class="panel" data-async-list-region="logs">
             <table>
                 <thead>
                 <tr>

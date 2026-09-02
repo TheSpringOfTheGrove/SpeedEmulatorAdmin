@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>银行管理</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090201)}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090202)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
+    <script defer src="/js/admin-async-list.js?v=2026090201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -30,6 +31,7 @@
         <div class="alert error" th:if="${error}" th:text="${error}"></div>
         <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
+        <div data-async-list-region="banks">
         <div class="toolbar">
             <a class="tab-button" th:classappend="${category == '个人'} ? ' active'" href="/admin/banks?category=个人">个人</a>
             <a class="tab-button" th:classappend="${category == '对公'} ? ' active'" href="/admin/banks?category=对公">对公</a>
@@ -126,6 +128,7 @@
                 </div>
             </div>
         </section>
+        </div>
     </main>
 </div>
 
@@ -262,8 +265,11 @@
             document.body.classList.remove("modal-open");
         };
 
-        document.querySelectorAll("[data-modal-open]").forEach((button) => {
-            button.addEventListener("click", () => {
+        document.addEventListener("click", (event) => {
+                const button = event.target.closest("[data-modal-open]");
+                if (!button) {
+                    return;
+                }
                 const modal = document.getElementById(button.dataset.modalOpen);
                 if (!modal) {
                     return;
@@ -286,7 +292,6 @@
                 }
 
                 openModal(modal);
-            });
         });
 
         document.querySelectorAll("[data-modal-close]").forEach((button) => {
@@ -298,23 +303,6 @@
                 if (event.target === modal) {
                     closeModal(modal);
                 }
-            });
-        });
-
-        document.querySelectorAll("form").forEach((form) => {
-            form.addEventListener("submit", (event) => {
-                const confirmMessage = form.dataset.confirm;
-                if (confirmMessage && !window.confirm(confirmMessage)) {
-                    event.preventDefault();
-                    return;
-                }
-                const submitter = event.submitter || form.querySelector("button[type='submit']");
-                if (submitter) {
-                    submitter.dataset.originalText = submitter.textContent.trim();
-                    submitter.textContent = submitter.dataset.loadingText || "处理中...";
-                    submitter.disabled = true;
-                }
-                pushToast(form.dataset.submitFeedback || "请求已提交，正在刷新列表。", "progress");
             });
         });
 

@@ -578,7 +578,7 @@ body.sidebar-collapsed .ruoyi-menu-item {
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 18px;
     margin-bottom: 24px;
 }
@@ -599,6 +599,19 @@ body.sidebar-collapsed .ruoyi-menu-item {
 .stat-label {
     color: #627083;
     margin-top: 6px;
+}
+
+.stat-card-warning .stat-value {
+    color: #d46b08;
+}
+
+[data-async-list-region] {
+    transition: opacity .16s ease;
+}
+
+[data-async-list-region].async-list-refreshing {
+    opacity: .55;
+    pointer-events: none;
 }
 
 .form-grid {

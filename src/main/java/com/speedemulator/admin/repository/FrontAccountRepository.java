@@ -1,18 +1,28 @@
 package com.speedemulator.admin.repository;
 
 import com.speedemulator.admin.entity.FrontAccount;
+import com.speedemulator.admin.entity.FrontPermissionPlan;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 public interface FrontAccountRepository extends JpaRepository<FrontAccount, Long> {
     Optional<FrontAccount> findByAccount(String account);
 
     boolean existsByAccount(String account);
+
+    long countByPermissionPlan(FrontPermissionPlan permissionPlan);
+
+    long countByPermissionPlanOrPermissionPlanIsNull(FrontPermissionPlan permissionPlan);
+
+    long countByExpiresAtLessThanEqual(LocalDateTime expiresAt);
+
+    long countByEnabledFalse();
 
     @Query("""
             select account from FrontAccount account

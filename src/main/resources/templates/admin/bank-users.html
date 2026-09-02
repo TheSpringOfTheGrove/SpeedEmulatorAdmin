@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>银行用户列表</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090202)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
+    <script defer src="/js/admin-async-list.js?v=2026090201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -29,7 +30,7 @@
             <a class="secondary-button link-button" href="/admin/banks">返回银行管理</a>
         </div>
 
-        <section class="panel">
+        <section class="panel" data-async-list-region="bank-users">
             <div class="table-wrap">
                 <table class="bank-user-table">
                     <thead>

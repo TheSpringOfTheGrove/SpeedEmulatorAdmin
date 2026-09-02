@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 @Controller
@@ -63,7 +65,19 @@ public class AdminPageController {
     public String home(Model model, HttpSession session) {
         addCommon(model, session, "home");
         model.addAttribute("frontAccountCount", frontAccountRepository.count());
-        model.addAttribute("bankCount", bankCatalogRepository.count());
+        model.addAttribute("basicAccountCount", frontAccountRepository.countByPermissionPlanOrPermissionPlanIsNull(FrontPermissionPlan.BASIC));
+        model.addAttribute("enhancedAccountCount", frontAccountRepository.countByPermissionPlan(FrontPermissionPlan.ENHANCED));
+        model.addAttribute("universalAccountCount", frontAccountRepository.countByPermissionPlan(FrontPermissionPlan.UNIVERSAL));
+        model.addAttribute("expiredAccountCount", frontAccountRepository.countByExpiresAtLessThanEqual(LocalDateTime.now()));
+        model.addAttribute("disabledAccountCount", frontAccountRepository.countByEnabledFalse());
+
+        Map<String, Long> enabledBankCounts = bankCatalogRepository.findByEnabledTrueOrderByCategoryAscSortOrderAsc()
+                .stream()
+                .collect(Collectors.groupingBy(BankCatalog::getCategory, Collectors.counting()));
+        model.addAttribute("personalBankCount", enabledBankCounts.getOrDefault("个人", 0L));
+        model.addAttribute("corporateBankCount", enabledBankCounts.getOrDefault("对公", 0L));
+        model.addAttribute("localBankCount", enabledBankCounts.getOrDefault("地方", 0L));
+        model.addAttribute("receiptBankCount", enabledBankCounts.getOrDefault("凭条", 0L));
         model.addAttribute("recentLogs", loginLogRepository.findTop80ByOrderByCreatedAtDesc().stream().limit(8).toList());
         return "admin/home";
     }
@@ -220,7 +234,7 @@ public class AdminPageController {
             Model model,
             HttpSession session) {
         addCommon(model, session, "banks");
-        Page<BankCatalog> banksPage = bankCatalogRepository.findByCategoryOrderBySortOrderAsc(category, pageRequest(page));
+        Page<BankCatalog> banksPage = bankCatalogRepository.findByCategoryOrderByEnabledDescSortOrderAscIdAsc(category, pageRequest(page));
         var banks = banksPage.getContent();
         model.addAttribute("category", category);
         model.addAttribute("banksPage", banksPage);
