@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>登录用户管理</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026082401)}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090202)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
+    <script defer src="/js/admin-async-list.js?v=2026090201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -30,6 +31,7 @@
         <div class="alert error" th:if="${error}" th:text="${error}"></div>
         <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
+        <div data-async-list-region="accounts">
         <section class="panel account-filter-panel">
             <h2>查询筛选</h2>
             <form class="filter-form" method="get" action="/admin/accounts" data-submit-feedback="正在查询，列表马上刷新。">
@@ -55,7 +57,7 @@
                 </div>
                 <div class="filter-actions">
                     <button class="primary-button" type="submit" data-loading-text="查询中...">查询</button>
-                    <a class="secondary-button link-button" href="/admin/accounts" data-link-feedback="正在重置筛选，列表马上刷新。">重置</a>
+                    <a class="secondary-button link-button" href="/admin/accounts" data-async-list-reset>重置</a>
                 </div>
             </form>
         </section>
@@ -64,7 +66,7 @@
             <div class="panel-title-row">
                 <div>
                     <h2>前台账号列表</h2>
-                    <span class="muted" th:text="${'当前结果：' + #lists.size(accounts) + ' 条'}"></span>
+                    <span class="muted" th:text="${'当前结果：' + accountsPage.totalElements + ' 条'}"></span>
                 </div>
             </div>
             <div class="table-wrap">
@@ -74,6 +76,7 @@
                         <th>ID</th>
                         <th>账号信息</th>
                         <th>授权银行</th>
+                        <th>账号版本</th>
                         <th>机器绑定</th>
                         <th>最后登录</th>
                         <th>状态/在线/期限</th>
@@ -91,8 +94,10 @@
                             <div class="muted" th:text="${item.email == null ? '' : item.email}"></div>
                         </td>
                         <td>
-                            <span class="badge" th:if="${item.authorizedBankCodes == '*'}">全部银行</span>
-                            <div class="machine-code" th:unless="${item.authorizedBankCodes == '*'}" th:text="${item.authorizedBankCodes}"></div>
+                            <span class="badge" th:text="${item.authorizedBankSummary}">全部银行</span>
+                        </td>
+                        <td>
+                            <span class="badge" th:text="${item.permissionPlanLabel}">基础版本</span>
                         </td>
                         <td>
                             <div th:if="${!#strings.isEmpty(item.boundMachineCode)}">
@@ -128,6 +133,7 @@
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <input type="hidden" name="page" th:value="${accountPageNumber}">
                                     <button class="secondary-button compact-button" type="submit" data-loading-text="处理中..." th:text="${item.enabled ? '停用' : '启用'}"></button>
                                 </form>
                                 <form method="post" th:action="@{/admin/accounts/{id}/unbind(id=${item.id})}"
@@ -135,6 +141,7 @@
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <input type="hidden" name="page" th:value="${accountPageNumber}">
                                     <button class="secondary-button compact-button" type="submit" data-loading-text="解绑中..." th:disabled="${#strings.isEmpty(item.boundMachineCode)}">解绑</button>
                                 </form>
                                 <button class="primary-button compact-button" type="button"
@@ -150,7 +157,8 @@
                                                  data-display-name=${item.displayName},
                                                  data-phone=${item.phone},
                                                  data-email=${item.email},
-                                                 data-bank-codes=${item.authorizedBankCodes}"
+                                                 data-bank-codes=${item.authorizedBankCodes},
+                                                 data-permission-plan=${item.permissionPlanCode}"
                                         th:data-expires-at="${item.expiresAt == null ? '' : #temporals.format(item.expiresAt, 'yyyy-MM-dd''T''HH:mm')}">
                                     编辑资料
                                 </button>
@@ -161,16 +169,34 @@
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
+                                    <input type="hidden" name="page" th:value="${accountPageNumber}">
                                     <button class="danger-button compact-button" type="submit" data-loading-text="删除中...">删除</button>
                                 </form>
                             </div>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="8">暂无符合条件的前台账号</td></tr>
+                    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="9">暂无符合条件的前台账号</td></tr>
                     </tbody>
                 </table>
             </div>
+            <div class="pagination-bar" th:if="${accountsPage.totalElements > 0}">
+                <div class="pagination-summary" th:text="${'显示 ' + accountPageFrom + '-' + accountPageTo + ' 条，共 ' + accountsPage.totalElements + ' 条'}"></div>
+                <div class="pagination-actions" th:if="${accountsPage.totalPages > 1}">
+                    <a class="pagination-button"
+                       th:classappend="${accountsPage.first} ? ' disabled'"
+                       th:href="@{/admin/accounts(keyword=${keyword},enabled=${enabledFilter},binding=${bindingFilter},page=${accountPreviousPage})}">上一页</a>
+                    <a class="pagination-button"
+                       th:each="num : ${accountPageNumbers}"
+                       th:classappend="${num == accountPageNumber} ? ' active'"
+                       th:href="@{/admin/accounts(keyword=${keyword},enabled=${enabledFilter},binding=${bindingFilter},page=${num})}"
+                       th:text="${num}">1</a>
+                    <a class="pagination-button"
+                       th:classappend="${accountsPage.last} ? ' disabled'"
+                       th:href="@{/admin/accounts(keyword=${keyword},enabled=${enabledFilter},binding=${bindingFilter},page=${accountNextPage})}">下一页</a>
+                </div>
+            </div>
         </section>
+        </div>
     </main>
 </div>
 
@@ -184,6 +210,7 @@
             <input type="hidden" name="keyword" th:value="${keyword}">
             <input type="hidden" name="enabled" th:value="${enabledFilter}">
             <input type="hidden" name="binding" th:value="${bindingFilter}">
+            <input type="hidden" name="page" th:value="${accountPageNumber}">
             <div class="modal-body form-grid">
                 <div class="form-field full-span">
                     <label>登录账号</label>
@@ -237,9 +264,42 @@
                     <label>邮箱</label>
                     <input name="email" placeholder="可选">
                 </div>
+                <div class="form-field full-span">
+                    <label>授权银行</label>
+                    <div class="bank-picker" data-bank-picker>
+                        <input id="create-bank-codes" type="hidden" name="authorizedBankCodes" value="*" data-bank-picker-value>
+                        <button class="bank-picker-toggle" type="button" data-bank-picker-toggle>
+                            <span data-bank-picker-summary>全部银行</span>
+                            <span class="bank-picker-arrow">▾</span>
+                        </button>
+                        <div class="bank-picker-panel" hidden data-bank-picker-panel>
+                            <label class="bank-picker-option bank-picker-all">
+                                <input type="checkbox" checked data-bank-picker-all>
+                                <span>全部银行</span>
+                            </label>
+                            <div class="bank-picker-options">
+                                <label class="bank-picker-option" th:each="bank : ${bankOptions}">
+                                    <input type="checkbox"
+                                           th:value="${bank.code}"
+                                           th:attr="data-bank-label=${bank.category + ' / ' + bank.name}"
+                                           data-bank-picker-option>
+                                    <span>
+                                        <strong th:text="${bank.name}">银行</strong>
+                                        <small th:text="${bank.category}">个人</small>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="form-field">
-                    <label>授权银行 Code</label>
-                    <input name="authorizedBankCodes" value="*" placeholder="* 表示全部，多个 Code 用英文逗号分隔">
+                    <label>账号版本</label>
+                    <select name="permissionPlan">
+                        <option th:each="plan : ${permissionPlans}"
+                                th:value="${plan.code}"
+                                th:text="${plan.label}"
+                                th:selected="${plan.code == 'BASIC'}">基础版本</option>
+                    </select>
                 </div>
                 <div class="form-field full-span">
                     <label>账号使用截止时间</label>
@@ -272,6 +332,7 @@
             <input type="hidden" name="keyword" th:value="${keyword}">
             <input type="hidden" name="enabled" th:value="${enabledFilter}">
             <input type="hidden" name="binding" th:value="${bindingFilter}">
+            <input type="hidden" name="page" th:value="${accountPageNumber}">
             <div class="modal-body form-grid">
                 <div class="form-field">
                     <label>登录账号</label>
@@ -290,8 +351,40 @@
                     <input id="edit-email" name="email">
                 </div>
                 <div class="form-field full-span">
-                    <label>授权银行 Code</label>
-                    <textarea id="edit-bank-codes" name="authorizedBankCodes"></textarea>
+                    <label>授权银行</label>
+                    <div class="bank-picker" data-bank-picker>
+                        <input id="edit-bank-codes" type="hidden" name="authorizedBankCodes" value="*" data-bank-picker-value>
+                        <button class="bank-picker-toggle" type="button" data-bank-picker-toggle>
+                            <span data-bank-picker-summary>全部银行</span>
+                            <span class="bank-picker-arrow">▾</span>
+                        </button>
+                        <div class="bank-picker-panel" hidden data-bank-picker-panel>
+                            <label class="bank-picker-option bank-picker-all">
+                                <input type="checkbox" checked data-bank-picker-all>
+                                <span>全部银行</span>
+                            </label>
+                            <div class="bank-picker-options">
+                                <label class="bank-picker-option" th:each="bank : ${bankOptions}">
+                                    <input type="checkbox"
+                                           th:value="${bank.code}"
+                                           th:attr="data-bank-label=${bank.category + ' / ' + bank.name}"
+                                           data-bank-picker-option>
+                                    <span>
+                                        <strong th:text="${bank.name}">银行</strong>
+                                        <small th:text="${bank.category}">个人</small>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-field full-span">
+                    <label>账号版本</label>
+                    <select id="edit-permission-plan" name="permissionPlan">
+                        <option th:each="plan : ${permissionPlans}"
+                                th:value="${plan.code}"
+                                th:text="${plan.label}">基础版本</option>
+                    </select>
                 </div>
                 <div class="form-field full-span">
                     <label>账号使用截止时间</label>
@@ -338,6 +431,90 @@
             return formatDateTimeLocal(date);
         };
 
+        const normalizeBankCodes = (value) => {
+            return (value || "")
+                .split(",")
+                .map((item) => item.trim())
+                .filter(Boolean);
+        };
+
+        const closeBankPickers = (except) => {
+            document.querySelectorAll("[data-bank-picker]").forEach((picker) => {
+                if (picker !== except) {
+                    picker.classList.remove("open");
+                    const panel = picker.querySelector("[data-bank-picker-panel]");
+                    if (panel) {
+                        panel.hidden = true;
+                    }
+                }
+            });
+        };
+
+        const updateBankPickerSummary = (picker) => {
+            const hidden = picker.querySelector("[data-bank-picker-value]");
+            const all = picker.querySelector("[data-bank-picker-all]");
+            const summary = picker.querySelector("[data-bank-picker-summary]");
+            const options = [...picker.querySelectorAll("[data-bank-picker-option]")];
+            if (!hidden || !summary) {
+                return;
+            }
+
+            const preservedCodes = normalizeBankCodes(picker.dataset.preservedBankCodes || "");
+            if (preservedCodes.length > 0) {
+                hidden.value = preservedCodes.join(",");
+                summary.textContent = `包含 ${preservedCodes.length} 个不可用授权，请重新选择`;
+                return;
+            }
+
+            if (all && all.checked) {
+                hidden.value = "*";
+                options.forEach((option) => {
+                    option.checked = false;
+                });
+                summary.textContent = "全部银行";
+                return;
+            }
+
+            const selected = options.filter((option) => option.checked);
+            if (selected.length === 0) {
+                if (all) {
+                    all.checked = true;
+                }
+                hidden.value = "*";
+                summary.textContent = "全部银行";
+                return;
+            }
+
+            hidden.value = selected.map((option) => option.value).join(",");
+            const labels = selected.map((option) => option.dataset.bankLabel || option.value);
+            summary.textContent = selected.length <= 2
+                ? labels.join("、")
+                : `${labels.slice(0, 2).join("、")} 等 ${selected.length} 个银行`;
+        };
+
+        const setBankPickerValue = (picker, value) => {
+            const hidden = picker.querySelector("[data-bank-picker-value]");
+            const all = picker.querySelector("[data-bank-picker-all]");
+            const options = [...picker.querySelectorAll("[data-bank-picker-option]")];
+            const normalized = (value || "*").trim();
+            const useAll = !normalized || normalized === "*";
+            const codes = new Set(normalizeBankCodes(normalized));
+            const optionValues = new Set(options.map((option) => option.value));
+            const missingCodes = useAll ? [] : [...codes].filter((code) => !optionValues.has(code));
+
+            if (hidden) {
+                hidden.value = useAll ? "*" : [...codes].join(",");
+            }
+            picker.dataset.preservedBankCodes = missingCodes.length > 0 ? [...codes].join(",") : "";
+            if (all) {
+                all.checked = useAll;
+            }
+            options.forEach((option) => {
+                option.checked = !useAll && codes.has(option.value);
+            });
+            updateBankPickerSummary(picker);
+        };
+
         const pushToast = (message, type = "success") => {
             if (!toastStack || !message) {
                 return;
@@ -381,8 +558,11 @@
             document.body.classList.remove("modal-open");
         };
 
-        document.querySelectorAll("[data-modal-open]").forEach((button) => {
-            button.addEventListener("click", () => {
+        document.addEventListener("click", (event) => {
+                const button = event.target.closest("[data-modal-open]");
+                if (!button) {
+                    return;
+                }
                 const modal = document.getElementById(button.dataset.modalOpen);
                 if (!modal) {
                     return;
@@ -394,7 +574,8 @@
                     document.getElementById("edit-display-name").value = button.dataset.displayName || "";
                     document.getElementById("edit-phone").value = button.dataset.phone || "";
                     document.getElementById("edit-email").value = button.dataset.email || "";
-                    document.getElementById("edit-bank-codes").value = button.dataset.bankCodes || "*";
+                    setBankPickerValue(document.getElementById("edit-bank-codes").closest("[data-bank-picker]"), button.dataset.bankCodes || "*");
+                    document.getElementById("edit-permission-plan").value = button.dataset.permissionPlan || "BASIC";
                     document.getElementById("edit-expires-at").value = button.dataset.expiresAt || "";
                 }
 
@@ -405,11 +586,57 @@
                 }
 
                 if (modal.id === "create-account-modal") {
+                    const form = modal.querySelector("form");
+                    if (form) {
+                        form.reset();
+                    }
                     document.getElementById("create-expires-at").value = "";
+                    setBankPickerValue(document.getElementById("create-bank-codes").closest("[data-bank-picker]"), "*");
                 }
 
                 openModal(modal);
+        });
+
+        document.querySelectorAll("[data-bank-picker]").forEach((picker) => {
+            const toggle = picker.querySelector("[data-bank-picker-toggle]");
+            const panel = picker.querySelector("[data-bank-picker-panel]");
+            const all = picker.querySelector("[data-bank-picker-all]");
+            const options = [...picker.querySelectorAll("[data-bank-picker-option]")];
+
+            setBankPickerValue(picker, picker.querySelector("[data-bank-picker-value]")?.value || "*");
+
+            if (toggle && panel) {
+                toggle.addEventListener("click", () => {
+                    const open = panel.hidden;
+                    closeBankPickers(open ? picker : null);
+                    panel.hidden = !open;
+                    picker.classList.toggle("open", open);
+                });
+            }
+
+            if (all) {
+                all.addEventListener("change", () => {
+                    picker.dataset.preservedBankCodes = "";
+                    all.checked = true;
+                    updateBankPickerSummary(picker);
+                });
+            }
+
+            options.forEach((option) => {
+                option.addEventListener("change", () => {
+                    picker.dataset.preservedBankCodes = "";
+                    if (all) {
+                        all.checked = false;
+                    }
+                    updateBankPickerSummary(picker);
+                });
             });
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest("[data-bank-picker]")) {
+                closeBankPickers();
+            }
         });
 
         document.querySelectorAll("[data-expire-preset]").forEach((button) => {
@@ -430,116 +657,6 @@
                 if (event.target === modal) {
                     closeModal(modal);
                 }
-            });
-        });
-
-        const setSubmitState = (form, submitter, submitting) => {
-            form.dataset.submitting = submitting ? "true" : "false";
-            form.classList.toggle("form-submitting", submitting);
-            form.querySelectorAll("button[type='submit']").forEach((button) => {
-                if (submitting) {
-                    button.dataset.wasDisabled = button.disabled ? "true" : "false";
-                    if (button !== submitter) {
-                        button.disabled = true;
-                    }
-                    return;
-                }
-                button.disabled = button.dataset.wasDisabled === "true";
-                delete button.dataset.wasDisabled;
-            });
-            if (!submitter) {
-                return;
-            }
-            if (submitting) {
-                submitter.dataset.originalText = submitter.textContent.trim();
-                submitter.textContent = submitter.dataset.loadingText || "处理中...";
-                submitter.classList.add("is-loading");
-                submitter.setAttribute("aria-busy", "true");
-                return;
-            }
-            submitter.textContent = submitter.dataset.originalText || submitter.textContent;
-            submitter.classList.remove("is-loading");
-            submitter.removeAttribute("aria-busy");
-        };
-
-        const parseFeedback = async (response) => {
-            const html = await response.text();
-            const doc = new DOMParser().parseFromString(html, "text/html");
-            return {
-                success: doc.querySelector(".alert.success")?.textContent.trim() || "",
-                error: doc.querySelector(".alert.error")?.textContent.trim() || ""
-            };
-        };
-
-        const buildRefreshUrl = (baseUrl, key, message) => {
-            const url = new URL(baseUrl || "/admin/accounts", window.location.href);
-            url.searchParams.delete("clientMessage");
-            url.searchParams.delete("clientError");
-            url.searchParams.set(key, message);
-            return url.toString();
-        };
-
-        document.querySelectorAll("form").forEach((form) => {
-            form.addEventListener("submit", async (event) => {
-                const method = (form.getAttribute("method") || "get").toLowerCase();
-                const confirmMessage = form.dataset.confirm;
-                if (confirmMessage && !window.confirm(confirmMessage)) {
-                    event.preventDefault();
-                    return;
-                }
-
-                const submitter = event.submitter || form.querySelector("button[type='submit']");
-                if (method !== "post") {
-                    setSubmitState(form, submitter, true);
-                    pushToast(form.dataset.submitFeedback || "请求已提交，正在刷新列表。", "progress");
-                    return;
-                }
-
-                event.preventDefault();
-                if (form.dataset.submitting === "true") {
-                    return;
-                }
-                if (!form.reportValidity()) {
-                    return;
-                }
-
-                setSubmitState(form, submitter, true);
-                pushToast(form.dataset.submitFeedback || "请求已提交，正在刷新列表。", "progress");
-
-                const controller = new AbortController();
-                const timeoutId = window.setTimeout(() => controller.abort(), 15000);
-                try {
-                    const response = await fetch(form.action, {
-                        method: "POST",
-                        body: new FormData(form),
-                        credentials: "same-origin",
-                        signal: controller.signal
-                    });
-                    window.clearTimeout(timeoutId);
-
-                    if (response.url && new URL(response.url).pathname === "/login") {
-                        window.top.location.href = response.url;
-                        return;
-                    }
-
-                    const feedback = await parseFeedback(response);
-                    const isError = !response.ok || Boolean(feedback.error);
-                    const message = isError
-                        ? (feedback.error || "操作失败，请刷新后重试。")
-                        : (feedback.success || "操作成功，列表已刷新");
-                    window.location.href = buildRefreshUrl(response.url || "/admin/accounts", isError ? "clientError" : "clientMessage", message);
-                } catch (error) {
-                    window.clearTimeout(timeoutId);
-                    setSubmitState(form, submitter, false);
-                    pushToast("提交没有完成，请检查网络后重试。", "error");
-                }
-            });
-        });
-
-        document.querySelectorAll("[data-link-feedback]").forEach((link) => {
-            link.addEventListener("click", () => {
-                pushToast(link.dataset.linkFeedback || "正在刷新列表。", "progress");
-                link.classList.add("is-loading");
             });
         });
 

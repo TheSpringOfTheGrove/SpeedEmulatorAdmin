@@ -8,6 +8,9 @@
     const framesEl = document.getElementById("workspace-frames");
     const tabTemplate = document.getElementById("workspace-tab-template");
     const frameTemplate = document.getElementById("workspace-frame-template");
+    const currentTitleEl = document.getElementById("workspace-current-title");
+    const refreshButton = document.getElementById("workspace-refresh");
+    const sidebarToggle = document.getElementById("sidebar-toggle");
     const tabs = new Map();
     let activeId = "";
 
@@ -28,6 +31,11 @@
             item.tab.classList.toggle("active", active);
             item.tab.setAttribute("aria-selected", active ? "true" : "false");
             item.frame.classList.toggle("active", active);
+            if (active && currentTitleEl) {
+                currentTitleEl.textContent = item.title;
+                document.title = `${item.title} - 后台管理端`;
+                item.tab.scrollIntoView({ inline: "nearest", block: "nearest" });
+            }
         });
         document.querySelectorAll("[data-tab-id]").forEach((button) => {
             button.classList.toggle("active", button.dataset.tabId === id);
@@ -43,6 +51,7 @@
         if (tabs.has(id)) {
             const item = tabs.get(id);
             item.frame.src = normalizedUrl;
+            item.title = title;
             item.tab.querySelector(".workspace-tab-title").textContent = title;
             setActive(id);
             return;
@@ -69,7 +78,7 @@
             setActive(id);
         });
 
-        tabs.set(id, { tab, frame, closable });
+        tabs.set(id, { tab, frame, closable, title });
         tabsEl.appendChild(tab);
         framesEl.appendChild(frame);
         setActive(id);
@@ -104,4 +113,26 @@
     });
 
     open("首页", "/admin/home", { id: "home", closable: false });
+
+    if (refreshButton) {
+        refreshButton.addEventListener("click", () => {
+            const item = tabs.get(activeId);
+            if (item) {
+                item.frame.contentWindow.location.reload();
+            }
+        });
+    }
+
+    if (sidebarToggle) {
+        sidebarToggle.addEventListener("click", () => {
+            document.body.classList.toggle("sidebar-collapsed");
+        });
+    }
+
+    document.querySelectorAll("[data-tab-scroll]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const direction = Number(button.dataset.tabScroll || "0");
+            tabsEl.scrollBy({ left: direction * 220, behavior: "smooth" });
+        });
+    });
 })();

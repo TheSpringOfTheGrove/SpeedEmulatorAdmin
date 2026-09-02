@@ -42,6 +42,10 @@ public class FrontAccount {
     @Column(nullable = false, length = 1024)
     private String authorizedBankCodes = "";
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private FrontPermissionPlan permissionPlan = FrontPermissionPlan.BASIC;
+
     @Column(length = 128)
     private String boundMachineCode;
 
@@ -69,6 +73,51 @@ public class FrontAccount {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
+        if (permissionPlan == null) {
+            permissionPlan = FrontPermissionPlan.BASIC;
+        }
+    }
+
+    @Transient
+    public FrontPermissionPlan getEffectivePermissionPlan() {
+        return FrontPermissionPlan.normalize(permissionPlan);
+    }
+
+    @Transient
+    public String getPermissionPlanCode() {
+        return getEffectivePermissionPlan().getCode();
+    }
+
+    @Transient
+    public String getPermissionPlanLabel() {
+        return getEffectivePermissionPlan().getLabel();
+    }
+
+    @Transient
+    public boolean isAllBanksAuthorized() {
+        return authorizedBankCodes == null || authorizedBankCodes.isBlank() || "*".equals(authorizedBankCodes.trim());
+    }
+
+    @Transient
+    public int getAuthorizedBankCount() {
+        if (isAllBanksAuthorized()) {
+            return 0;
+        }
+        int count = 0;
+        for (String code : authorizedBankCodes.split(",")) {
+            if (!code.trim().isBlank()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Transient
+    public String getAuthorizedBankSummary() {
+        if (isAllBanksAuthorized()) {
+            return "全部银行";
+        }
+        return "已选 " + getAuthorizedBankCount() + " 个银行";
     }
 
     @Transient

@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>登录日志</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090202)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
+    <script defer src="/js/admin-async-list.js?v=2026090201"></script>
 </head>
 <body>
 <header class="topbar">
@@ -21,8 +22,13 @@
         <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
     </aside>
     <main class="content">
-        <h1 class="page-title">登录日志</h1>
-        <section class="panel">
+        <div class="page-heading-row">
+            <div>
+                <h1 class="page-title">登录日志</h1>
+                <div class="muted" th:text="${'当前结果：' + logsPage.totalElements + ' 条'}"></div>
+            </div>
+        </div>
+        <section class="panel" data-async-list-region="logs">
             <table>
                 <thead>
                 <tr>
@@ -52,6 +58,22 @@
                 <tr th:if="${#lists.isEmpty(logs)}"><td colspan="9">暂无登录记录</td></tr>
                 </tbody>
             </table>
+            <div class="pagination-bar" th:if="${logsPage.totalElements > 0}">
+                <div class="pagination-summary" th:text="${'显示 ' + logPageFrom + '-' + logPageTo + ' 条，共 ' + logsPage.totalElements + ' 条'}"></div>
+                <div class="pagination-actions" th:if="${logsPage.totalPages > 1}">
+                    <a class="pagination-button"
+                       th:classappend="${logsPage.first} ? ' disabled'"
+                       th:href="@{/admin/logs(page=${logPreviousPage})}">上一页</a>
+                    <a class="pagination-button"
+                       th:each="num : ${logPageNumbers}"
+                       th:classappend="${num == logPageNumber} ? ' active'"
+                       th:href="@{/admin/logs(page=${num})}"
+                       th:text="${num}">1</a>
+                    <a class="pagination-button"
+                       th:classappend="${logsPage.last} ? ' disabled'"
+                       th:href="@{/admin/logs(page=${logNextPage})}">下一页</a>
+                </div>
+            </div>
         </section>
     </main>
 </div>

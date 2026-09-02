@@ -1,20 +1,32 @@
 package com.speedemulator.admin.service;
 
 import com.speedemulator.admin.entity.FrontAccount;
+import com.speedemulator.admin.entity.FrontPermissionPlan;
+import com.speedemulator.admin.repository.BankCatalogRepository;
 import com.speedemulator.admin.repository.FrontAccountRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class FrontAccountService {
     private final FrontAccountRepository frontAccountRepository;
+    private final BankCatalogRepository bankCatalogRepository;
     private final PasswordService passwordService;
 
-    public FrontAccountService(FrontAccountRepository frontAccountRepository, PasswordService passwordService) {
+    public FrontAccountService(
+            FrontAccountRepository frontAccountRepository,
+            BankCatalogRepository bankCatalogRepository,
+            PasswordService passwordService) {
         this.frontAccountRepository = frontAccountRepository;
+        this.bankCatalogRepository = bankCatalogRepository;
         this.passwordService = passwordService;
     }
 
@@ -23,19 +35,29 @@ public class FrontAccountService {
     }
 
     public List<FrontAccount> searchAccounts(String keyword, String enabledFilter, String bindingFilter) {
+        return searchAccounts(keyword, enabledFilter, bindingFilter, Pageable.unpaged()).getContent();
+    }
+
+    public Page<FrontAccount> searchAccounts(String keyword, String enabledFilter, String bindingFilter, Pageable pageable) {
         return frontAccountRepository.searchAccounts(
                 blankToNull(keyword),
                 parseEnabledFilter(enabledFilter),
-                parseBindingFilter(bindingFilter));
+                parseBindingFilter(bindingFilter),
+                pageable);
     }
 
     @Transactional
     public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes) {
-        return createAccount(account, rawPassword, displayName, phone, email, authorizedBankCodes, null);
+        return createAccount(account, rawPassword, displayName, phone, email, authorizedBankCodes, null, FrontPermissionPlan.BASIC.getCode());
     }
 
     @Transactional
     public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt) {
+        return createAccount(account, rawPassword, displayName, phone, email, authorizedBankCodes, expiresAt, FrontPermissionPlan.BASIC.getCode());
+    }
+
+    @Transactional
+    public FrontAccount createAccount(String account, String rawPassword, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt, String permissionPlan) {
         String normalized = account == null ? "" : account.trim();
         if (normalized.isBlank()) {
             throw new IllegalArgumentException("登录账号不能为空");
@@ -54,6 +76,7 @@ public class FrontAccountService {
         entity.setPhone(blankToNull(phone));
         entity.setEmail(blankToNull(email));
         entity.setAuthorizedBankCodes(normalizeBankCodes(authorizedBankCodes));
+        entity.setPermissionPlan(FrontPermissionPlan.fromCode(permissionPlan));
         entity.setExpiresAt(expiresAt);
         entity.setEnabled(true);
         return frontAccountRepository.save(entity);
@@ -61,11 +84,17 @@ public class FrontAccountService {
 
     @Transactional
     public void updateAccount(Long id, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt) {
+        updateAccount(id, displayName, phone, email, authorizedBankCodes, expiresAt, null);
+    }
+
+    @Transactional
+    public void updateAccount(Long id, String displayName, String phone, String email, String authorizedBankCodes, LocalDateTime expiresAt, String permissionPlan) {
         FrontAccount account = findAccountOrThrow(id);
         account.setDisplayName(normalizeDisplayName(displayName, account.getAccount()));
         account.setPhone(blankToNull(phone));
         account.setEmail(blankToNull(email));
         account.setAuthorizedBankCodes(normalizeBankCodes(authorizedBankCodes));
+        account.setPermissionPlan(FrontPermissionPlan.fromCode(permissionPlan));
         account.setExpiresAt(expiresAt);
         frontAccountRepository.save(account);
     }
@@ -136,9 +165,33 @@ public class FrontAccountService {
         return value.isBlank() ? fallback : value;
     }
 
-    private static String normalizeBankCodes(String authorizedBankCodes) {
+    private String normalizeBankCodes(String authorizedBankCodes) {
         String value = authorizedBankCodes == null ? "" : authorizedBankCodes.trim();
-        return value.isBlank() ? "*" : value;
+        if (value.isBlank() || "*".equals(value)) {
+            return "*";
+        }
+
+        Set<String> activeCodes = bankCatalogRepository.findByEnabledTrueOrderByCategoryAscSortOrderAsc()
+                .stream()
+                .map(item -> item.getCode().trim())
+                .collect(Collectors.toSet());
+        LinkedHashSet<String> requestedCodes = new LinkedHashSet<>();
+        for (String item : value.split(",")) {
+            String code = item.trim();
+            if (!code.isBlank()) {
+                requestedCodes.add(code);
+            }
+        }
+
+        if (requestedCodes.isEmpty()) {
+            return "*";
+        }
+        for (String code : requestedCodes) {
+            if (!activeCodes.contains(code)) {
+                throw new IllegalArgumentException("授权银行不存在或已停用：" + code);
+            }
+        }
+        return String.join(",", requestedCodes);
     }
 
     private static String blankToNull(String value) {

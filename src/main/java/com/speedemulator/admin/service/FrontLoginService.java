@@ -7,6 +7,7 @@ import com.speedemulator.admin.dto.FrontOnlineStatusResponse;
 import com.speedemulator.admin.dto.JwtClaims;
 import com.speedemulator.admin.entity.BankCatalog;
 import com.speedemulator.admin.entity.FrontAccount;
+import com.speedemulator.admin.entity.FrontPermissionPlan;
 import com.speedemulator.admin.repository.BankCatalogRepository;
 import com.speedemulator.admin.repository.FrontAccountRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -134,6 +135,7 @@ public class FrontLoginService {
     }
 
     private FrontLoginResponse buildResponse(String token, LocalDateTime expiresAt, FrontAccount account, String machineCode, List<BankInfoDto> banks) {
+        FrontPermissionPlan plan = account.getEffectivePermissionPlan();
         return new FrontLoginResponse(
                 token,
                 "Bearer",
@@ -142,14 +144,21 @@ public class FrontLoginService {
                 account.getAccount(),
                 account.getDisplayName(),
                 machineCode,
+                plan.getCode(),
+                plan.getLabel(),
+                plan.isCanUsePersonalBank(),
+                plan.isCanUseCorporateBank(),
+                plan.isCanUploadPdf(),
                 banks);
     }
 
     private List<BankInfoDto> resolveAuthorizedBanks(FrontAccount account) {
+        FrontPermissionPlan plan = account.getEffectivePermissionPlan();
         String codes = account.getAuthorizedBankCodes();
         if (codes == null || codes.isBlank() || "*".equals(codes.trim())) {
             return bankCatalogRepository.findByEnabledTrueOrderByCategoryAscSortOrderAsc()
                     .stream()
+                    .filter(bank -> plan.allowsBankCategory(bank.getCategory()))
                     .map(this::toDto)
                     .toList();
         }
@@ -162,6 +171,7 @@ public class FrontLoginService {
         return bankCatalogRepository.findByEnabledTrueOrderByCategoryAscSortOrderAsc()
                 .stream()
                 .filter(bank -> allowed.contains(bank.getCode()))
+                .filter(bank -> plan.allowsBankCategory(bank.getCategory()))
                 .map(this::toDto)
                 .toList();
     }

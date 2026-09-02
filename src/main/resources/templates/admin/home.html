@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>后台首页</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090202)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
 </head>
 <body>
@@ -25,19 +25,43 @@
         <section class="stats">
             <div class="stat-card">
                 <div class="stat-value" th:text="${frontAccountCount}">0</div>
-                <div class="stat-label">前台登录账号</div>
+                <div class="stat-label">前台账号数</div>
             </div>
             <div class="stat-card">
-                <div class="stat-value" th:text="${bankCount}">0</div>
-                <div class="stat-label">银行资料</div>
+                <div class="stat-value" th:text="${basicAccountCount}">0</div>
+                <div class="stat-label">基础版账号数</div>
             </div>
             <div class="stat-card">
-                <div class="stat-value">API</div>
-                <div class="stat-label">/api/front/login</div>
+                <div class="stat-value" th:text="${enhancedAccountCount}">0</div>
+                <div class="stat-label">增强版账号数</div>
             </div>
             <div class="stat-card">
-                <div class="stat-value">MySQL</div>
-                <div class="stat-label">生产数据库配置就绪</div>
+                <div class="stat-value" th:text="${universalAccountCount}">0</div>
+                <div class="stat-label">通用版账号数</div>
+            </div>
+            <div class="stat-card stat-card-warning">
+                <div class="stat-value" th:text="${expiredAccountCount}">0</div>
+                <div class="stat-label">已过期账号数</div>
+            </div>
+            <div class="stat-card stat-card-warning">
+                <div class="stat-value" th:text="${disabledAccountCount}">0</div>
+                <div class="stat-label">已停用账号数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${personalBankCount}">0</div>
+                <div class="stat-label">个人银行数（启用）</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${corporateBankCount}">0</div>
+                <div class="stat-label">对公银行数（启用）</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${localBankCount}">0</div>
+                <div class="stat-label">地方银行数（启用）</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${receiptBankCount}">0</div>
+                <div class="stat-label">凭条银行数（启用）</div>
             </div>
         </section>
 

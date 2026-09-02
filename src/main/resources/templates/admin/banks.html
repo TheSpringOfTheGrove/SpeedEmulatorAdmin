@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <title>银行管理</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=2026090202)}">
     <script defer src="/js/admin-page.js?v=2026062401"></script>
+    <script defer src="/js/admin-async-list.js?v=2026090201"></script>
 </head>
 <body>
 <header class="topbar">
     <div class="topbar-title">后台管理端 - 银行管理</div>
-    <div class="topbar-subtitle">银行资料、分类、字段配置、模板与利率入口</div>
+    <div class="topbar-subtitle">维护银行资料、分类、排序和启用状态</div>
 </header>
 <div class="shell">
     <aside class="sidebar">
@@ -21,72 +22,297 @@
         <form class="menu-form" method="post" action="/logout"><button class="menu-button">退出登录</button></form>
     </aside>
     <main class="content">
-        <h1 class="page-title">银行管理</h1>
+        <div class="page-heading-row">
+            <h1 class="page-title">银行管理</h1>
+            <button class="primary-button" type="button" data-modal-open="create-bank-modal">新增银行</button>
+        </div>
+
+        <div class="alert success" th:if="${message}" th:text="${message}"></div>
+        <div class="alert error" th:if="${error}" th:text="${error}"></div>
+        <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+        <div data-async-list-region="banks">
         <div class="toolbar">
             <a class="tab-button" th:classappend="${category == '个人'} ? ' active'" href="/admin/banks?category=个人">个人</a>
             <a class="tab-button" th:classappend="${category == '对公'} ? ' active'" href="/admin/banks?category=对公">对公</a>
             <a class="tab-button" th:classappend="${category == '地方'} ? ' active'" href="/admin/banks?category=地方">地方</a>
             <a class="tab-button" th:classappend="${category == '凭条'} ? ' active'" href="/admin/banks?category=凭条">凭条</a>
-            <span style="flex:1"></span>
-            <button class="primary-button" type="button">新增银行</button>
-            <button class="secondary-button" type="button">导入配置</button>
         </div>
 
-        <section class="grid-two">
-            <div class="panel">
-                <div class="bank-grid">
-                    <a class="bank-card"
-                       th:each="bank : ${banks}"
-                       th:href="@{/admin/banks/{id}/users(id=${bank.id})}"
-                       data-workspace-tab="true"
-                       th:attr="data-tab-title=${bank.name + ' 用户'}"
-                       th:text="${bank.name}"></a>
-                    <div th:if="${#lists.isEmpty(banks)}">当前分类暂无银行</div>
+        <section class="panel">
+            <div class="panel-title-row">
+                <div>
+                    <h2 th:text="${category + '银行'}">银行列表</h2>
+                    <span class="muted" th:text="${'当前分类：' + banksPage.totalElements + ' 个银行'}"></span>
                 </div>
             </div>
-
-            <div class="panel">
-                <h2>银行配置面板</h2>
-                <div th:if="${selectedBank != null}">
-                    <div class="config-row">
-                        <div class="config-label">银行名称</div>
-                        <div th:text="${selectedBank.name}">工行</div>
-                    </div>
-                    <div class="config-row">
-                        <div class="config-label">银行 Code</div>
-                        <div th:text="${selectedBank.code}"></div>
-                    </div>
-                    <div class="config-row">
-                        <div class="config-label">分类</div>
-                        <div th:text="${selectedBank.category}">个人</div>
-                    </div>
-                    <div class="config-row">
-                        <div class="config-label">利率规则</div>
-                        <div>已配置 12 条</div>
-                    </div>
-                    <div class="config-row">
-                        <div class="config-label">字段配置</div>
-                        <div>用户字段/流水字段/参照字段/固定字段</div>
-                    </div>
-                    <div class="config-row">
-                        <div class="config-label">模板数量</div>
-                        <div>系统模板 3 + 自定义模板 2</div>
-                    </div>
-                    <div class="config-row">
-                        <div class="config-label">配置 Excel</div>
-                        <div>可读取/清空/导入/导出</div>
-                    </div>
-                    <div class="config-actions">
-                        <button class="secondary-button" type="button">编辑</button>
-                        <button class="primary-button" type="button">字段设置</button>
-                        <button class="secondary-button" type="button">设置利息</button>
-                        <button class="secondary-button" type="button">PDF 模板</button>
-                        <button class="danger-button" type="button">删除</button>
-                    </div>
+            <div class="table-wrap">
+                <table class="bank-management-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>银行名称</th>
+                        <th>银行 Code</th>
+                        <th>分类</th>
+                        <th>排序</th>
+                        <th>启用状态</th>
+                        <th class="action-cell">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="bank : ${banks}">
+                        <td th:text="${bank.id}"></td>
+                        <td class="strong-text" th:text="${bank.name}">银行</td>
+                        <td class="machine-code" th:text="${bank.code}">P_CODE</td>
+                        <td th:text="${bank.category}">个人</td>
+                        <td th:text="${bank.sortOrder}">0</td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${!bank.enabled} ? ' off'"
+                                  th:text="${bank.enabled ? '启用' : '停用'}">启用</span>
+                        </td>
+                        <td class="action-cell">
+                            <div class="inline-actions">
+                                <a class="secondary-button compact-button link-button"
+                                   th:href="@{/admin/banks/{id}/users(id=${bank.id})}"
+                                   data-workspace-tab="true"
+                                   th:attr="data-tab-title=${bank.name + ' 用户'}">用户列表</a>
+                                <button class="secondary-button compact-button" type="button"
+                                        data-modal-open="edit-bank-modal"
+                                        th:attr="data-action=@{/admin/banks/{id}/edit(id=${bank.id})},
+                                                 data-name=${bank.name},
+                                                 data-code=${bank.code},
+                                                 data-category=${bank.category},
+                                                 data-sort-order=${bank.sortOrder},
+                                                 data-enabled=${bank.enabled}">
+                                    编辑
+                                </button>
+                                <form method="post"
+                                      th:action="@{/admin/banks/{id}/toggle(id=${bank.id})}"
+                                      th:attr="data-submit-feedback=${bank.enabled ? '正在停用银行，完成后列表会自动刷新。' : '正在启用银行，完成后列表会自动刷新。'}">
+                                    <input type="hidden" name="category" th:value="${category}">
+                                    <input type="hidden" name="page" th:value="${bankPageNumber}">
+                                    <button class="secondary-button compact-button" type="submit"
+                                            data-loading-text="处理中..."
+                                            th:text="${bank.enabled ? '停用' : '启用'}">停用</button>
+                                </form>
+                                <form method="post"
+                                      th:action="@{/admin/banks/{id}/delete(id=${bank.id})}"
+                                      data-confirm="确定删除该银行？如果银行下已有用户数据，系统会阻止删除。"
+                                      data-submit-feedback="正在删除银行，完成后列表会自动刷新。">
+                                    <input type="hidden" name="category" th:value="${category}">
+                                    <input type="hidden" name="page" th:value="${bankPageNumber}">
+                                    <button class="danger-button compact-button" type="submit" data-loading-text="删除中...">删除</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(banks)}"><td colspan="7">当前分类暂无银行</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-bar" th:if="${banksPage.totalElements > 0}">
+                <div class="pagination-summary" th:text="${'显示 ' + bankPageFrom + '-' + bankPageTo + ' 个，共 ' + banksPage.totalElements + ' 个'}"></div>
+                <div class="pagination-actions" th:if="${banksPage.totalPages > 1}">
+                    <a class="pagination-button"
+                       th:classappend="${banksPage.first} ? ' disabled'"
+                       th:href="@{/admin/banks(category=${category},page=${bankPreviousPage})}">上一页</a>
+                    <a class="pagination-button"
+                       th:each="num : ${bankPageNumbers}"
+                       th:classappend="${num == bankPageNumber} ? ' active'"
+                       th:href="@{/admin/banks(category=${category},page=${num})}"
+                       th:text="${num}">1</a>
+                    <a class="pagination-button"
+                       th:classappend="${banksPage.last} ? ' disabled'"
+                       th:href="@{/admin/banks(category=${category},page=${bankNextPage})}">下一页</a>
                 </div>
             </div>
         </section>
+        </div>
     </main>
 </div>
+
+<div class="modal-backdrop" id="create-bank-modal" hidden>
+    <div class="modal-dialog compact-modal" role="dialog" aria-modal="true" aria-labelledby="create-bank-title">
+        <div class="modal-header">
+            <h2 id="create-bank-title">新增银行</h2>
+            <button class="icon-button" type="button" data-modal-close aria-label="关闭">×</button>
+        </div>
+        <form method="post" action="/admin/banks" data-submit-feedback="正在新增银行，完成后列表会自动刷新。">
+            <div class="modal-body form-grid">
+                <div class="form-field">
+                    <label>银行名称</label>
+                    <input name="name" required placeholder="例如：工商银行">
+                </div>
+                <div class="form-field">
+                    <label>银行 Code</label>
+                    <input name="code" placeholder="可选，留空自动生成">
+                </div>
+                <div class="form-field">
+                    <label>分类</label>
+                    <select name="category">
+                        <option value="个人" th:selected="${category == '个人'}">个人</option>
+                        <option value="对公" th:selected="${category == '对公'}">对公</option>
+                        <option value="地方" th:selected="${category == '地方'}">地方</option>
+                        <option value="凭条" th:selected="${category == '凭条'}">凭条</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>排序</label>
+                    <input name="sortOrder" type="number" min="0" value="0">
+                </div>
+                <div class="form-field full-span">
+                    <label>启用状态</label>
+                    <select name="enabled">
+                        <option value="true" selected>启用</option>
+                        <option value="false">停用</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-note">未启用的银行不会出现在账号授权下拉中，也不会通过前台登录接口返回。</div>
+            <div class="modal-footer">
+                <button class="secondary-button" type="button" data-modal-close>取消</button>
+                <button class="primary-button" type="submit" data-loading-text="新增中...">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="edit-bank-modal" hidden>
+    <div class="modal-dialog compact-modal" role="dialog" aria-modal="true" aria-labelledby="edit-bank-title">
+        <div class="modal-header">
+            <h2 id="edit-bank-title">编辑银行</h2>
+            <button class="icon-button" type="button" data-modal-close aria-label="关闭">×</button>
+        </div>
+        <form method="post" id="edit-bank-form" data-submit-feedback="正在保存银行，完成后列表会自动刷新。">
+            <input type="hidden" name="page" th:value="${bankPageNumber}">
+            <div class="modal-body form-grid">
+                <div class="form-field">
+                    <label>银行名称</label>
+                    <input id="edit-bank-name" name="name" required>
+                </div>
+                <div class="form-field">
+                    <label>银行 Code</label>
+                    <input id="edit-bank-code" disabled>
+                </div>
+                <div class="form-field">
+                    <label>分类</label>
+                    <select id="edit-bank-category" name="category">
+                        <option value="个人">个人</option>
+                        <option value="对公">对公</option>
+                        <option value="地方">地方</option>
+                        <option value="凭条">凭条</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>排序</label>
+                    <input id="edit-bank-sort-order" name="sortOrder" type="number" min="0">
+                </div>
+                <div class="form-field full-span">
+                    <label>启用状态</label>
+                    <select id="edit-bank-enabled" name="enabled">
+                        <option value="true">启用</option>
+                        <option value="false">停用</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-note">保存后，账号授权下拉和前台登录返回会按新的启用状态生效。</div>
+            <div class="modal-footer">
+                <button class="secondary-button" type="button" data-modal-close>取消</button>
+                <button class="primary-button" type="submit" data-loading-text="保存中...">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const toastStack = document.getElementById("toast-stack");
+
+        const pushToast = (message, type = "success") => {
+            if (!toastStack || !message) {
+                return;
+            }
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastStack.appendChild(toast);
+            window.setTimeout(() => toast.classList.add("show"), 20);
+            window.setTimeout(() => {
+                toast.classList.remove("show");
+                window.setTimeout(() => toast.remove(), 240);
+            }, type === "error" ? 5200 : 3600);
+        };
+
+        document.querySelectorAll(".alert").forEach((alert) => {
+            const message = alert.textContent.trim();
+            if (message) {
+                pushToast(message, alert.classList.contains("error") ? "error" : "success");
+            }
+        });
+
+        const openModal = (modal) => {
+            modal.hidden = false;
+            document.body.classList.add("modal-open");
+            const firstInput = modal.querySelector("input:not([type='hidden']):not([disabled]), select, button");
+            if (firstInput) {
+                firstInput.focus();
+            }
+        };
+
+        const closeModal = (modal) => {
+            modal.hidden = true;
+            document.body.classList.remove("modal-open");
+        };
+
+        document.addEventListener("click", (event) => {
+                const button = event.target.closest("[data-modal-open]");
+                if (!button) {
+                    return;
+                }
+                const modal = document.getElementById(button.dataset.modalOpen);
+                if (!modal) {
+                    return;
+                }
+
+                if (modal.id === "edit-bank-modal") {
+                    document.getElementById("edit-bank-form").action = button.dataset.action || "";
+                    document.getElementById("edit-bank-name").value = button.dataset.name || "";
+                    document.getElementById("edit-bank-code").value = button.dataset.code || "";
+                    document.getElementById("edit-bank-category").value = button.dataset.category || "个人";
+                    document.getElementById("edit-bank-sort-order").value = button.dataset.sortOrder || "0";
+                    document.getElementById("edit-bank-enabled").value = button.dataset.enabled === "false" ? "false" : "true";
+                }
+
+                if (modal.id === "create-bank-modal") {
+                    const form = modal.querySelector("form");
+                    if (form) {
+                        form.reset();
+                    }
+                }
+
+                openModal(modal);
+        });
+
+        document.querySelectorAll("[data-modal-close]").forEach((button) => {
+            button.addEventListener("click", () => closeModal(button.closest(".modal-backdrop")));
+        });
+
+        document.querySelectorAll(".modal-backdrop").forEach((modal) => {
+            modal.addEventListener("click", (event) => {
+                if (event.target === modal) {
+                    closeModal(modal);
+                }
+            });
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape") {
+                return;
+            }
+            document.querySelectorAll(".modal-backdrop:not([hidden])").forEach(closeModal);
+        });
+    })();
+</script>
 </body>
 </html>
