@@ -6,6 +6,7 @@ import com.speedemulator.admin.repository.BankCatalogRepository;
 import com.speedemulator.admin.repository.FrontAccountRepository;
 import com.speedemulator.admin.repository.LoginLogRepository;
 import com.speedemulator.admin.service.AnnouncementConfigService;
+import com.speedemulator.admin.service.BankCatalogService;
 import com.speedemulator.admin.service.BankUserInfoService;
 import com.speedemulator.admin.service.FrontAccountService;
 import jakarta.servlet.http.HttpSession;
@@ -32,6 +33,7 @@ public class AdminPageController {
     private final BankCatalogRepository bankCatalogRepository;
     private final LoginLogRepository loginLogRepository;
     private final BankUserInfoService bankUserInfoService;
+    private final BankCatalogService bankCatalogService;
     private final AnnouncementConfigService announcementConfigService;
 
     public AdminPageController(
@@ -40,12 +42,14 @@ public class AdminPageController {
             BankCatalogRepository bankCatalogRepository,
             LoginLogRepository loginLogRepository,
             BankUserInfoService bankUserInfoService,
+            BankCatalogService bankCatalogService,
             AnnouncementConfigService announcementConfigService) {
         this.frontAccountService = frontAccountService;
         this.frontAccountRepository = frontAccountRepository;
         this.bankCatalogRepository = bankCatalogRepository;
         this.loginLogRepository = loginLogRepository;
         this.bankUserInfoService = bankUserInfoService;
+        this.bankCatalogService = bankCatalogService;
         this.announcementConfigService = announcementConfigService;
     }
 
@@ -226,6 +230,71 @@ public class AdminPageController {
         return "admin/banks";
     }
 
+    @PostMapping("/admin/banks")
+    public String createBank(
+            @RequestParam String name,
+            @RequestParam(required = false) String code,
+            @RequestParam(defaultValue = "个人") String category,
+            @RequestParam(required = false) Integer sortOrder,
+            @RequestParam(defaultValue = "true") boolean enabled,
+            RedirectAttributes redirectAttributes) {
+        try {
+            BankCatalog bank = bankCatalogService.create(name, code, category, sortOrder, enabled);
+            redirectAttributes.addFlashAttribute("message", "银行已新增：" + bank.getName());
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectToBanks(redirectAttributes, category, 1);
+    }
+
+    @PostMapping("/admin/banks/{id}/edit")
+    public String editBank(
+            @PathVariable Long id,
+            @RequestParam String name,
+            @RequestParam(defaultValue = "个人") String category,
+            @RequestParam(required = false) Integer sortOrder,
+            @RequestParam(defaultValue = "true") boolean enabled,
+            @RequestParam(defaultValue = "1") int page,
+            RedirectAttributes redirectAttributes) {
+        try {
+            bankCatalogService.update(id, name, category, sortOrder, enabled);
+            redirectAttributes.addFlashAttribute("message", "银行信息已保存，列表已刷新");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectToBanks(redirectAttributes, category, page);
+    }
+
+    @PostMapping("/admin/banks/{id}/toggle")
+    public String toggleBank(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "个人") String category,
+            @RequestParam(defaultValue = "1") int page,
+            RedirectAttributes redirectAttributes) {
+        try {
+            boolean enabledNow = bankCatalogService.toggleEnabled(id);
+            redirectAttributes.addFlashAttribute("message", enabledNow ? "银行已启用，授权下拉可选择" : "银行已停用，前台登录不会返回");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectToBanks(redirectAttributes, category, page);
+    }
+
+    @PostMapping("/admin/banks/{id}/delete")
+    public String deleteBank(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "个人") String category,
+            @RequestParam(defaultValue = "1") int page,
+            RedirectAttributes redirectAttributes) {
+        try {
+            bankCatalogService.delete(id);
+            redirectAttributes.addFlashAttribute("message", "银行已删除，列表已刷新");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return redirectToBanks(redirectAttributes, category, page);
+    }
+
     @GetMapping("/admin/banks/{id}/users")
     public String bankUsers(
             @PathVariable Long id,
@@ -276,7 +345,7 @@ public class AdminPageController {
         model.addAttribute("adminName", session.getAttribute("ADMIN_DISPLAY_NAME"));
         model.addAttribute("activeMenu", activeMenu);
         model.addAttribute("permissionPlans", FrontPermissionPlan.values());
-        model.addAttribute("bankOptions", bankCatalogRepository.findAllByOrderByCategoryAscSortOrderAsc());
+        model.addAttribute("bankOptions", bankCatalogRepository.findByEnabledTrueOrderByCategoryAscSortOrderAsc());
     }
 
     private static String redirectToAccounts(RedirectAttributes redirectAttributes, String keyword, String enabled, String binding) {
@@ -295,6 +364,15 @@ public class AdminPageController {
             redirectAttributes.addAttribute("page", normalizedPage);
         }
         return "redirect:/admin/accounts";
+    }
+
+    private static String redirectToBanks(RedirectAttributes redirectAttributes, String category, int page) {
+        redirectAttributes.addAttribute("category", category == null || category.isBlank() ? "个人" : category.trim());
+        int normalizedPage = normalizePage(page);
+        if (normalizedPage > 1) {
+            redirectAttributes.addAttribute("page", normalizedPage);
+        }
+        return "redirect:/admin/banks";
     }
 
     private static PageRequest pageRequest(int page) {

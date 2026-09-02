@@ -456,6 +456,13 @@
                 return;
             }
 
+            const preservedCodes = normalizeBankCodes(picker.dataset.preservedBankCodes || "");
+            if (preservedCodes.length > 0) {
+                hidden.value = preservedCodes.join(",");
+                summary.textContent = `包含 ${preservedCodes.length} 个不可用授权，请重新选择`;
+                return;
+            }
+
             if (all && all.checked) {
                 hidden.value = "*";
                 options.forEach((option) => {
@@ -489,10 +496,13 @@
             const normalized = (value || "*").trim();
             const useAll = !normalized || normalized === "*";
             const codes = new Set(normalizeBankCodes(normalized));
+            const optionValues = new Set(options.map((option) => option.value));
+            const missingCodes = useAll ? [] : [...codes].filter((code) => !optionValues.has(code));
 
             if (hidden) {
                 hidden.value = useAll ? "*" : [...codes].join(",");
             }
+            picker.dataset.preservedBankCodes = missingCodes.length > 0 ? [...codes].join(",") : "";
             if (all) {
                 all.checked = useAll;
             }
@@ -597,6 +607,7 @@
 
             if (all) {
                 all.addEventListener("change", () => {
+                    picker.dataset.preservedBankCodes = "";
                     all.checked = true;
                     updateBankPickerSummary(picker);
                 });
@@ -604,6 +615,7 @@
 
             options.forEach((option) => {
                 option.addEventListener("change", () => {
+                    picker.dataset.preservedBankCodes = "";
                     if (all) {
                         all.checked = false;
                     }

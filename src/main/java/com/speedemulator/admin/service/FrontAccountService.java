@@ -2,6 +2,7 @@ package com.speedemulator.admin.service;
 
 import com.speedemulator.admin.entity.FrontAccount;
 import com.speedemulator.admin.entity.FrontPermissionPlan;
+import com.speedemulator.admin.repository.BankCatalogRepository;
 import com.speedemulator.admin.repository.FrontAccountRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,15 +10,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class FrontAccountService {
     private final FrontAccountRepository frontAccountRepository;
+    private final BankCatalogRepository bankCatalogRepository;
     private final PasswordService passwordService;
 
-    public FrontAccountService(FrontAccountRepository frontAccountRepository, PasswordService passwordService) {
+    public FrontAccountService(
+            FrontAccountRepository frontAccountRepository,
+            BankCatalogRepository bankCatalogRepository,
+            PasswordService passwordService) {
         this.frontAccountRepository = frontAccountRepository;
+        this.bankCatalogRepository = bankCatalogRepository;
         this.passwordService = passwordService;
     }
 
@@ -156,9 +165,33 @@ public class FrontAccountService {
         return value.isBlank() ? fallback : value;
     }
 
-    private static String normalizeBankCodes(String authorizedBankCodes) {
+    private String normalizeBankCodes(String authorizedBankCodes) {
         String value = authorizedBankCodes == null ? "" : authorizedBankCodes.trim();
-        return value.isBlank() ? "*" : value;
+        if (value.isBlank() || "*".equals(value)) {
+            return "*";
+        }
+
+        Set<String> activeCodes = bankCatalogRepository.findByEnabledTrueOrderByCategoryAscSortOrderAsc()
+                .stream()
+                .map(item -> item.getCode().trim())
+                .collect(Collectors.toSet());
+        LinkedHashSet<String> requestedCodes = new LinkedHashSet<>();
+        for (String item : value.split(",")) {
+            String code = item.trim();
+            if (!code.isBlank()) {
+                requestedCodes.add(code);
+            }
+        }
+
+        if (requestedCodes.isEmpty()) {
+            return "*";
+        }
+        for (String code : requestedCodes) {
+            if (!activeCodes.contains(code)) {
+                throw new IllegalArgumentException("授权银行不存在或已停用：" + code);
+            }
+        }
+        return String.join(",", requestedCodes);
     }
 
     private static String blankToNull(String value) {
