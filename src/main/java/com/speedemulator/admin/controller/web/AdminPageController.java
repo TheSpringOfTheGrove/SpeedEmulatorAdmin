@@ -276,6 +276,7 @@ public class AdminPageController {
         model.addAttribute("adminName", session.getAttribute("ADMIN_DISPLAY_NAME"));
         model.addAttribute("activeMenu", activeMenu);
         model.addAttribute("permissionPlans", FrontPermissionPlan.values());
+        model.addAttribute("bankOptions", bankCatalogRepository.findAllByOrderByCategoryAscSortOrderAsc());
     }
 
     private static String redirectToAccounts(RedirectAttributes redirectAttributes, String keyword, String enabled, String binding) {

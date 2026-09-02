@@ -92,8 +92,7 @@
                             <div class="muted" th:text="${item.email == null ? '' : item.email}"></div>
                         </td>
                         <td>
-                            <span class="badge" th:if="${item.authorizedBankCodes == '*'}">全部银行</span>
-                            <div class="machine-code" th:unless="${item.authorizedBankCodes == '*'}" th:text="${item.authorizedBankCodes}"></div>
+                            <span class="badge" th:text="${item.authorizedBankSummary}">全部银行</span>
                         </td>
                         <td>
                             <span class="badge" th:text="${item.permissionPlanLabel}">基础版本</span>
@@ -262,9 +261,33 @@
                     <label>邮箱</label>
                     <input name="email" placeholder="可选">
                 </div>
-                <div class="form-field">
-                    <label>授权银行 Code</label>
-                    <input name="authorizedBankCodes" value="*" placeholder="* 表示全部，多个 Code 用英文逗号分隔">
+                <div class="form-field full-span">
+                    <label>授权银行</label>
+                    <div class="bank-picker" data-bank-picker>
+                        <input id="create-bank-codes" type="hidden" name="authorizedBankCodes" value="*" data-bank-picker-value>
+                        <button class="bank-picker-toggle" type="button" data-bank-picker-toggle>
+                            <span data-bank-picker-summary>全部银行</span>
+                            <span class="bank-picker-arrow">▾</span>
+                        </button>
+                        <div class="bank-picker-panel" hidden data-bank-picker-panel>
+                            <label class="bank-picker-option bank-picker-all">
+                                <input type="checkbox" checked data-bank-picker-all>
+                                <span>全部银行</span>
+                            </label>
+                            <div class="bank-picker-options">
+                                <label class="bank-picker-option" th:each="bank : ${bankOptions}">
+                                    <input type="checkbox"
+                                           th:value="${bank.code}"
+                                           th:attr="data-bank-label=${bank.category + ' / ' + bank.name}"
+                                           data-bank-picker-option>
+                                    <span>
+                                        <strong th:text="${bank.name}">银行</strong>
+                                        <small th:text="${bank.category}">个人</small>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="form-field">
                     <label>账号版本</label>
@@ -325,8 +348,32 @@
                     <input id="edit-email" name="email">
                 </div>
                 <div class="form-field full-span">
-                    <label>授权银行 Code</label>
-                    <textarea id="edit-bank-codes" name="authorizedBankCodes"></textarea>
+                    <label>授权银行</label>
+                    <div class="bank-picker" data-bank-picker>
+                        <input id="edit-bank-codes" type="hidden" name="authorizedBankCodes" value="*" data-bank-picker-value>
+                        <button class="bank-picker-toggle" type="button" data-bank-picker-toggle>
+                            <span data-bank-picker-summary>全部银行</span>
+                            <span class="bank-picker-arrow">▾</span>
+                        </button>
+                        <div class="bank-picker-panel" hidden data-bank-picker-panel>
+                            <label class="bank-picker-option bank-picker-all">
+                                <input type="checkbox" checked data-bank-picker-all>
+                                <span>全部银行</span>
+                            </label>
+                            <div class="bank-picker-options">
+                                <label class="bank-picker-option" th:each="bank : ${bankOptions}">
+                                    <input type="checkbox"
+                                           th:value="${bank.code}"
+                                           th:attr="data-bank-label=${bank.category + ' / ' + bank.name}"
+                                           data-bank-picker-option>
+                                    <span>
+                                        <strong th:text="${bank.name}">银行</strong>
+                                        <small th:text="${bank.category}">个人</small>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="form-field full-span">
                     <label>账号版本</label>
@@ -379,6 +426,80 @@
                 date.setFullYear(date.getFullYear() + 1);
             }
             return formatDateTimeLocal(date);
+        };
+
+        const normalizeBankCodes = (value) => {
+            return (value || "")
+                .split(",")
+                .map((item) => item.trim())
+                .filter(Boolean);
+        };
+
+        const closeBankPickers = (except) => {
+            document.querySelectorAll("[data-bank-picker]").forEach((picker) => {
+                if (picker !== except) {
+                    picker.classList.remove("open");
+                    const panel = picker.querySelector("[data-bank-picker-panel]");
+                    if (panel) {
+                        panel.hidden = true;
+                    }
+                }
+            });
+        };
+
+        const updateBankPickerSummary = (picker) => {
+            const hidden = picker.querySelector("[data-bank-picker-value]");
+            const all = picker.querySelector("[data-bank-picker-all]");
+            const summary = picker.querySelector("[data-bank-picker-summary]");
+            const options = [...picker.querySelectorAll("[data-bank-picker-option]")];
+            if (!hidden || !summary) {
+                return;
+            }
+
+            if (all && all.checked) {
+                hidden.value = "*";
+                options.forEach((option) => {
+                    option.checked = false;
+                });
+                summary.textContent = "全部银行";
+                return;
+            }
+
+            const selected = options.filter((option) => option.checked);
+            if (selected.length === 0) {
+                if (all) {
+                    all.checked = true;
+                }
+                hidden.value = "*";
+                summary.textContent = "全部银行";
+                return;
+            }
+
+            hidden.value = selected.map((option) => option.value).join(",");
+            const labels = selected.map((option) => option.dataset.bankLabel || option.value);
+            summary.textContent = selected.length <= 2
+                ? labels.join("、")
+                : `${labels.slice(0, 2).join("、")} 等 ${selected.length} 个银行`;
+        };
+
+        const setBankPickerValue = (picker, value) => {
+            const hidden = picker.querySelector("[data-bank-picker-value]");
+            const all = picker.querySelector("[data-bank-picker-all]");
+            const options = [...picker.querySelectorAll("[data-bank-picker-option]")];
+            const normalized = (value || "*").trim();
+            const useAll = !normalized || normalized === "*";
+            const codes = new Set(normalizeBankCodes(normalized));
+
+            if (hidden) {
+                hidden.value = useAll ? "*" : [...codes].join(",");
+            }
+            if (all) {
+                all.checked = useAll;
+            }
+            options.forEach((option) => {
+                option.checked = !useAll && codes.has(option.value);
+            });
+            updateBankPickerSummary(picker);
         };
 
         const pushToast = (message, type = "success") => {
@@ -437,7 +558,7 @@
                     document.getElementById("edit-display-name").value = button.dataset.displayName || "";
                     document.getElementById("edit-phone").value = button.dataset.phone || "";
                     document.getElementById("edit-email").value = button.dataset.email || "";
-                    document.getElementById("edit-bank-codes").value = button.dataset.bankCodes || "*";
+                    setBankPickerValue(document.getElementById("edit-bank-codes").closest("[data-bank-picker]"), button.dataset.bankCodes || "*");
                     document.getElementById("edit-permission-plan").value = button.dataset.permissionPlan || "BASIC";
                     document.getElementById("edit-expires-at").value = button.dataset.expiresAt || "";
                 }
@@ -450,10 +571,51 @@
 
                 if (modal.id === "create-account-modal") {
                     document.getElementById("create-expires-at").value = "";
+                    setBankPickerValue(document.getElementById("create-bank-codes").closest("[data-bank-picker]"), "*");
                 }
 
                 openModal(modal);
             });
+        });
+
+        document.querySelectorAll("[data-bank-picker]").forEach((picker) => {
+            const toggle = picker.querySelector("[data-bank-picker-toggle]");
+            const panel = picker.querySelector("[data-bank-picker-panel]");
+            const all = picker.querySelector("[data-bank-picker-all]");
+            const options = [...picker.querySelectorAll("[data-bank-picker-option]")];
+
+            setBankPickerValue(picker, picker.querySelector("[data-bank-picker-value]")?.value || "*");
+
+            if (toggle && panel) {
+                toggle.addEventListener("click", () => {
+                    const open = panel.hidden;
+                    closeBankPickers(open ? picker : null);
+                    panel.hidden = !open;
+                    picker.classList.toggle("open", open);
+                });
+            }
+
+            if (all) {
+                all.addEventListener("change", () => {
+                    all.checked = true;
+                    updateBankPickerSummary(picker);
+                });
+            }
+
+            options.forEach((option) => {
+                option.addEventListener("change", () => {
+                    if (all) {
+                        all.checked = false;
+                    }
+                    updateBankPickerSummary(picker);
+                });
+            });
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest("[data-bank-picker]")) {
+                closeBankPickers();
+            }
         });
 
         document.querySelectorAll("[data-expire-preset]").forEach((button) => {

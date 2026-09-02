@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface BankCatalogRepository extends JpaRepository<BankCatalog, Long> {
     Optional<BankCatalog> findByCode(String code);
 
+    List<BankCatalog> findAllByOrderByCategoryAscSortOrderAsc();
+
     List<BankCatalog> findByEnabledTrueOrderByCategoryAscSortOrderAsc();
 
     List<BankCatalog> findByCategoryOrderBySortOrderAsc(String category);

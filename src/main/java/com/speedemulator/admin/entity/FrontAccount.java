@@ -94,6 +94,33 @@ public class FrontAccount {
     }
 
     @Transient
+    public boolean isAllBanksAuthorized() {
+        return authorizedBankCodes == null || authorizedBankCodes.isBlank() || "*".equals(authorizedBankCodes.trim());
+    }
+
+    @Transient
+    public int getAuthorizedBankCount() {
+        if (isAllBanksAuthorized()) {
+            return 0;
+        }
+        int count = 0;
+        for (String code : authorizedBankCodes.split(",")) {
+            if (!code.trim().isBlank()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Transient
+    public String getAuthorizedBankSummary() {
+        if (isAllBanksAuthorized()) {
+            return "全部银行";
+        }
+        return "已选 " + getAuthorizedBankCount() + " 个银行";
+    }
+
+    @Transient
     public boolean isOnline() {
         return Boolean.TRUE.equals(enabled)
                 && !isExpired()
