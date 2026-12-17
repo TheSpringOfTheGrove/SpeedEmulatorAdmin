@@ -67,7 +67,9 @@ public class FrontBankUserApiController {
             status = 403;
         } else if (message != null && message.contains("不支持")) {
             status = 403;
-        } else if (message != null && (message.contains("Token") || message.contains("机器绑定") || message.contains("账号不存在或已停用"))) {
+        } else if (message != null && (message.contains("Token")
+                || message.contains("登录已失效")
+                || message.contains("账号不存在或已停用"))) {
             status = 401;
         }
         return ResponseEntity.status(status).body(ApiResponse.fail(message));

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -48,10 +49,6 @@ public class FrontLoginService {
     public FrontLoginResponse login(FrontLoginRequest request, HttpServletRequest servletRequest) {
         String accountName = normalize(request.getAccount());
         String machineCode = normalize(request.getMachineCode());
-        if (machineCode.isBlank()) {
-            recordFrontLogin(request, accountName, false, "机器码不能为空", null, servletRequest);
-            throw new IllegalArgumentException("机器码不能为空");
-        }
 
         FrontAccount account = frontAccountRepository.findByAccount(accountName)
                 .filter(item -> Boolean.TRUE.equals(item.getEnabled()))
@@ -75,13 +72,13 @@ public class FrontLoginService {
         }
 
         LocalDateTime loginAt = LocalDateTime.now();
-        if (account.getBoundMachineCode() == null || account.getBoundMachineCode().isBlank()) {
-            account.setBoundMachineCode(machineCode);
-            account.setBoundAt(loginAt);
-        } else if (!account.getBoundMachineCode().equals(machineCode)) {
-            recordFrontLogin(request, accountName, false, "账号已绑定其他机器", machineCode, servletRequest);
-            throw new IllegalArgumentException("账号已绑定其他机器，请联系后台管理员解除绑定");
-        }
+        String sessionId = UUID.randomUUID().toString();
+
+        // 机器码仅用于登录审计，不再限制账号在哪台电脑登录。
+        // 每次成功登录都替换活动会话，保证同一账号只有最后一次登录有效。
+        account.setBoundMachineCode(null);
+        account.setBoundAt(null);
+        account.setActiveSessionId(sessionId);
 
         account.setLastLoginAt(loginAt);
         account.setLastLoginIp(loginLogService.resolveIp(servletRequest, request.getNetworkIp()));
@@ -90,8 +87,8 @@ public class FrontLoginService {
         frontAccountRepository.save(account);
         List<BankInfoDto> banks = resolveAuthorizedBanks(account);
         LocalDateTime expiresAt = LocalDateTime.now().plusHours(apiTokenHours);
-        String token = jwtService.generate(account, machineCode, expiresAt);
-        recordFrontLogin(request, accountName, true, "前台登录成功", machineCode, servletRequest);
+        String token = jwtService.generate(account, machineCode, sessionId, expiresAt);
+        recordFrontLogin(request, accountName, true, "前台登录成功（单点登录）", machineCode, servletRequest);
         return buildResponse(token, expiresAt, account, machineCode, banks);
     }
 
@@ -103,9 +100,11 @@ public class FrontLoginService {
                 .filter(item -> Boolean.TRUE.equals(item.getEnabled()))
                 .orElseThrow(() -> new IllegalArgumentException("账号不存在或已停用"));
 
-        ensureTokenAccountUsable(account, claims.machineCode());
+        ensureTokenAccountUsable(account, claims.sessionId());
         account.setLastHeartbeatAt(LocalDateTime.now());
-        account.setLastMachineCode(claims.machineCode());
+        if (claims.machineCode() != null && !claims.machineCode().isBlank()) {
+            account.setLastMachineCode(claims.machineCode());
+        }
         frontAccountRepository.save(account);
 
         return buildResponse(token, claims.expiresAt(), account, claims.machineCode(), resolveAuthorizedBanks(account));
@@ -118,11 +117,13 @@ public class FrontLoginService {
                 .filter(item -> Boolean.TRUE.equals(item.getEnabled()))
                 .orElseThrow(() -> new IllegalArgumentException("账号不存在或已停用"));
 
-        ensureTokenAccountUsable(account, claims.machineCode());
+        ensureTokenAccountUsable(account, claims.sessionId());
 
         LocalDateTime heartbeatAt = LocalDateTime.now();
         account.setLastHeartbeatAt(heartbeatAt);
-        account.setLastMachineCode(claims.machineCode());
+        if (claims.machineCode() != null && !claims.machineCode().isBlank()) {
+            account.setLastMachineCode(claims.machineCode());
+        }
         frontAccountRepository.save(account);
 
         return new FrontOnlineStatusResponse(
@@ -180,12 +181,15 @@ public class FrontLoginService {
         return new BankInfoDto(bank.getCode(), bank.getName(), bank.getCategory());
     }
 
-    private static void ensureTokenAccountUsable(FrontAccount account, String machineCode) {
+    private static void ensureTokenAccountUsable(FrontAccount account, String sessionId) {
         if (account.isExpired()) {
             throw new IllegalArgumentException("账号已过期，请联系系统管理员");
         }
-        if (account.getBoundMachineCode() == null || !account.getBoundMachineCode().equals(machineCode)) {
-            throw new IllegalArgumentException("账号机器绑定已变更，请重新登录");
+        if (sessionId == null
+                || sessionId.isBlank()
+                || account.getActiveSessionId() == null
+                || !account.getActiveSessionId().equals(sessionId)) {
+            throw new IllegalArgumentException("账号已在其他设备登录，当前登录已失效，请重新登录");
         }
     }
 

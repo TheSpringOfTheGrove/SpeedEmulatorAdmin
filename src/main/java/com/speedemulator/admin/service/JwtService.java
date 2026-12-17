@@ -31,7 +31,7 @@ public class JwtService {
         this.jwtSecret = jwtSecret;
     }
 
-    public String generate(FrontAccount account, String machineCode, LocalDateTime expiresAt) {
+    public String generate(FrontAccount account, String machineCode, String sessionId, LocalDateTime expiresAt) {
         try {
             Map<String, Object> header = new LinkedHashMap<>();
             header.put("alg", "HS256");
@@ -42,6 +42,7 @@ public class JwtService {
             payload.put("accountId", account.getId());
             payload.put("account", account.getAccount());
             payload.put("machineCode", machineCode);
+            payload.put("sessionId", sessionId);
             payload.put("iat", Instant.now().getEpochSecond());
             payload.put("exp", expiresAt.atZone(ZONE_ID).toEpochSecond());
 
@@ -77,8 +78,9 @@ public class JwtService {
             Long accountId = ((Number) payload.get("accountId")).longValue();
             String account = (String) payload.get("account");
             String machineCode = (String) payload.get("machineCode");
+            String sessionId = (String) payload.get("sessionId");
             LocalDateTime expiresAt = LocalDateTime.ofInstant(Instant.ofEpochSecond(exp), ZONE_ID);
-            return new JwtClaims(accountId, account, machineCode, expiresAt);
+            return new JwtClaims(accountId, account, machineCode, sessionId, expiresAt);
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {

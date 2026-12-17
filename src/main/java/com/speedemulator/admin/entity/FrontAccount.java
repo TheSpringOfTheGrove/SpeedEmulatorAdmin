@@ -51,6 +51,9 @@ public class FrontAccount {
 
     private LocalDateTime boundAt;
 
+    @Column(name = "active_session_id", length = 64)
+    private String activeSessionId;
+
     private LocalDateTime lastLoginAt;
 
     @Column(length = 64)
@@ -124,8 +127,8 @@ public class FrontAccount {
     public boolean isOnline() {
         return Boolean.TRUE.equals(enabled)
                 && !isExpired()
-                && boundMachineCode != null
-                && !boundMachineCode.isBlank()
+                && activeSessionId != null
+                && !activeSessionId.isBlank()
                 && lastHeartbeatAt != null
                 && !lastHeartbeatAt.isBefore(LocalDateTime.now().minusMinutes(ONLINE_TIMEOUT_MINUTES));
     }

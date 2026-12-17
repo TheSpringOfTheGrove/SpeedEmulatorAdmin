@@ -6,6 +6,7 @@ public record JwtClaims(
         Long accountId,
         String account,
         String machineCode,
+        String sessionId,
         LocalDateTime expiresAt
 ) {
 }

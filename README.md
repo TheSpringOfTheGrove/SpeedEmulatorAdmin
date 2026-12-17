@@ -1,6 +1,6 @@
 # SpeedEmulatorAdmin
 
-Java Spring Boot 后台 Web/B/S + REST API，用于管理 SpeedEmulator 前台账号、银行授权、机器绑定、登录日志，并给 WPF 前台提供 JWT 登录 API。
+Java Spring Boot 后台 Web/B/S + REST API，用于管理 SpeedEmulator 前台账号、银行授权、单点登录、登录日志，并给 WPF 前台提供 JWT 登录 API。
 
 ## 技术栈
 
@@ -16,11 +16,11 @@ Java Spring Boot 后台 Web/B/S + REST API，用于管理 SpeedEmulator 前台�
 
 - 前台账号密码入库使用 MD5。
 - 历史 BCrypt 密码可登录一次，登录成功后自动迁移为 MD5。
-- 前台账号首次登录时绑定 `machineCode`。
-- 已绑定账号只能在同一个 `machineCode` 登录。
-- 换电脑登录会被拒绝，需要后台在“登录用户管理”中解除绑定。
+- `machineCode` 仅用于登录审计，不限制登录电脑。
+- 同一账号只允许一个有效会话；后一次登录会自动使前一次登录失效。
+- 前台每 5 秒发送在线心跳，旧会话在下一次心跳时退出登录。
 - 登录成功返回 JWT，后续前台 API 使用 `Authorization: Bearer <token>`。
-- 后台可停用账号、解除机器绑定、重置前台账号密码。
+- 后台可停用账号、强制下线当前会话、重置前台账号密码。
 
 ## Docker 部署启动
 

@@ -175,7 +175,7 @@ public class AdminPageController {
         return redirectToAccounts(redirectAttributes, keyword, enabled, binding, page);
     }
 
-    @PostMapping("/admin/accounts/{id}/unbind")
+    @PostMapping({"/admin/accounts/{id}/offline", "/admin/accounts/{id}/unbind"})
     public String unbindAccountMachine(
             @PathVariable Long id,
             @RequestParam(required = false) String keyword,
@@ -185,7 +185,7 @@ public class AdminPageController {
             RedirectAttributes redirectAttributes) {
         try {
             frontAccountService.unbindMachine(id);
-            redirectAttributes.addFlashAttribute("message", "机器绑定已解除，列表已刷新");
+            redirectAttributes.addFlashAttribute("message", "当前登录会话已下线，列表已刷新");
         } catch (RuntimeException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }

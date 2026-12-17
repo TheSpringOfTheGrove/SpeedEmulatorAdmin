@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
     <div class="topbar-title">后台管理端 - 登录用户管理</div>
-    <div class="topbar-subtitle">创建前台账号、管理机器绑定、重置密码、维护授权范围</div>
+    <div class="topbar-subtitle">创建前台账号、管理单点登录、重置密码、维护授权范围</div>
 </header>
 <div class="shell">
     <aside class="sidebar">
@@ -48,11 +48,11 @@
                     </select>
                 </div>
                 <div class="form-field">
-                    <label>机器绑定</label>
+                    <label>登录会话</label>
                     <select name="binding">
                         <option value="ALL" th:selected="${bindingFilter == 'ALL'}">全部账号</option>
-                        <option value="BOUND" th:selected="${bindingFilter == 'BOUND'}">已绑定</option>
-                        <option value="UNBOUND" th:selected="${bindingFilter == 'UNBOUND'}">未绑定</option>
+                        <option value="BOUND" th:selected="${bindingFilter == 'BOUND'}">有登录会话</option>
+                        <option value="UNBOUND" th:selected="${bindingFilter == 'UNBOUND'}">无登录会话</option>
                     </select>
                 </div>
                 <div class="filter-actions">
@@ -77,7 +77,7 @@
                         <th>账号信息</th>
                         <th>授权银行</th>
                         <th>账号版本</th>
-                        <th>机器绑定</th>
+                        <th>当前登录设备</th>
                         <th>最后登录</th>
                         <th>状态/在线/期限</th>
                         <th>创建时间</th>
@@ -100,12 +100,12 @@
                             <span class="badge" th:text="${item.permissionPlanLabel}">基础版本</span>
                         </td>
                         <td>
-                            <div th:if="${!#strings.isEmpty(item.boundMachineCode)}">
-                                <span class="badge">已绑定</span>
-                                <div class="machine-code" th:text="${item.boundMachineCode}"></div>
-                                <div class="muted" th:text="${item.boundAt == null ? '' : #temporals.format(item.boundAt, 'yyyy-MM-dd HH:mm:ss')}"></div>
+                            <div th:if="${!#strings.isEmpty(item.activeSessionId)}">
+                                <span class="badge">会话有效</span>
+                                <div class="machine-code" th:text="${#strings.isEmpty(item.lastMachineCode) ? '未上报设备码' : item.lastMachineCode}"></div>
+                                <div class="muted" th:text="${item.lastLoginAt == null ? '' : '登录：' + #temporals.format(item.lastLoginAt, 'yyyy-MM-dd HH:mm:ss')}"></div>
                             </div>
-                            <span class="badge off" th:if="${#strings.isEmpty(item.boundMachineCode)}">未绑定</span>
+                            <span class="badge off" th:if="${#strings.isEmpty(item.activeSessionId)}">无登录会话</span>
                         </td>
                         <td>
                             <div th:if="${item.lastLoginAt != null}">
@@ -136,13 +136,13 @@
                                     <input type="hidden" name="page" th:value="${accountPageNumber}">
                                     <button class="secondary-button compact-button" type="submit" data-loading-text="处理中..." th:text="${item.enabled ? '停用' : '启用'}"></button>
                                 </form>
-                                <form method="post" th:action="@{/admin/accounts/{id}/unbind(id=${item.id})}"
-                                      data-submit-feedback="正在解除机器绑定，完成后列表会自动刷新。">
+                                <form method="post" th:action="@{/admin/accounts/{id}/offline(id=${item.id})}"
+                                      data-submit-feedback="正在下线当前登录，完成后列表会自动刷新。">
                                     <input type="hidden" name="keyword" th:value="${keyword}">
                                     <input type="hidden" name="enabled" th:value="${enabledFilter}">
                                     <input type="hidden" name="binding" th:value="${bindingFilter}">
                                     <input type="hidden" name="page" th:value="${accountPageNumber}">
-                                    <button class="secondary-button compact-button" type="submit" data-loading-text="解绑中..." th:disabled="${#strings.isEmpty(item.boundMachineCode)}">解绑</button>
+                                    <button class="secondary-button compact-button" type="submit" data-loading-text="下线中..." th:disabled="${#strings.isEmpty(item.activeSessionId)}">强制下线</button>
                                 </form>
                                 <button class="primary-button compact-button" type="button"
                                         data-modal-open="reset-password-modal"
@@ -313,7 +313,7 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-note">首次前台登录会自动绑定 machineCode；换电脑登录需要后台解除绑定。</div>
+            <div class="modal-note">同一账号只保留最后一次登录；新设备登录后，旧设备会自动退出。</div>
             <div class="modal-footer">
                 <button class="secondary-button" type="button" data-modal-close>取消</button>
                 <button class="primary-button" type="submit" data-loading-text="创建中...">创建账号</button>

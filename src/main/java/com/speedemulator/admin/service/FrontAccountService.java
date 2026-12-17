@@ -105,6 +105,7 @@ public class FrontAccountService {
         boolean enabled = !Boolean.TRUE.equals(account.getEnabled());
         account.setEnabled(enabled);
         if (!enabled) {
+            account.setActiveSessionId(null);
             account.setLastHeartbeatAt(null);
         }
         frontAccountRepository.save(account);
@@ -116,6 +117,7 @@ public class FrontAccountService {
         FrontAccount account = findAccountOrThrow(id);
         account.setBoundMachineCode(null);
         account.setBoundAt(null);
+        account.setActiveSessionId(null);
         account.setLastHeartbeatAt(null);
         frontAccountRepository.save(account);
     }
@@ -127,6 +129,8 @@ public class FrontAccountService {
         }
         FrontAccount account = findAccountOrThrow(id);
         account.setPasswordHash(passwordService.hash(rawPassword));
+        account.setActiveSessionId(null);
+        account.setLastHeartbeatAt(null);
         frontAccountRepository.save(account);
     }
 

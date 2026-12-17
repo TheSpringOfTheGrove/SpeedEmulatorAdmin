@@ -33,8 +33,8 @@ public interface FrontAccountRepository extends JpaRepository<FrontAccount, Long
                 or lower(account.email) like lower(concat('%', :keyword, '%')))
               and (:enabled is null or account.enabled = :enabled)
               and (:bound is null
-                or (:bound = true and account.boundMachineCode is not null and account.boundMachineCode <> '')
-                or (:bound = false and (account.boundMachineCode is null or account.boundMachineCode = '')))
+                or (:bound = true and account.activeSessionId is not null and account.activeSessionId <> '')
+                or (:bound = false and (account.activeSessionId is null or account.activeSessionId = '')))
             order by account.createdAt desc, account.id desc
             """)
     Page<FrontAccount> searchAccounts(
